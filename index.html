@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Entropy Design Tools // BR_ST Visual Playground</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap');
   :root {
-    --green: #00ff41;
-    --green-dim: #00aa2b;
-    --green-faint: #003d10;
-    --bg: #050a05;
-    --amber: #ffb000;
+    --accent: #00F5FF;
+    --muted: #9AAEC4;
+    --line: #24344A;
+    --bg: #080B14;
+    --amber: #FFD700;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
     background: var(--bg);
-    color: var(--green);
-    font-family: 'Courier New', Courier, monospace;
+    color: var(--accent);
+    font-family: 'Space Mono', 'Courier New', monospace;
     min-height: 100vh;
     overflow-x: hidden;
     position: relative;
@@ -62,7 +63,7 @@
 
   /* Header */
   .header {
-    border-bottom: 1px solid var(--green-dim);
+    border-bottom: 1px solid var(--muted);
     padding-bottom: 0.75rem;
     margin-bottom: 2rem;
     display: flex;
@@ -74,21 +75,21 @@
 
   .sys-id {
     font-size: 0.7rem;
-    color: var(--green-dim);
+    color: var(--muted);
     letter-spacing: 0.15em;
   }
 
   .header-title {
     font-size: 0.75rem;
     letter-spacing: 0.2em;
-    color: var(--green);
+    color: var(--accent);
   }
 
   /* Boot output */
   #boot-log {
     font-size: 0.82rem;
     line-height: 1.9;
-    color: var(--green-dim);
+    color: var(--muted);
     min-height: 12rem;
     letter-spacing: 0.04em;
     transition: opacity 0.45s ease, transform 0.45s ease, max-height 0.35s ease 0.4s;
@@ -102,16 +103,16 @@
   }
 
   #boot-log .line { display: block; }
-  #boot-log .ok    { color: var(--green); }
+  #boot-log .ok    { color: var(--accent); }
   #boot-log .warn  { color: var(--amber); }
-  #boot-log .grant { color: var(--green); font-weight: bold; letter-spacing: 0.15em; }
+  #boot-log .grant { color: var(--accent); font-weight: bold; letter-spacing: 0.15em; }
 
   /* Cursor */
   .cursor {
     display: inline-block;
     width: 0.6em;
     height: 1.1em;
-    background: var(--green);
+    background: var(--accent);
     vertical-align: text-bottom;
     animation: blink 1s step-end infinite;
   }
@@ -129,10 +130,10 @@
 
   .dir-header {
     font-size: 0.7rem;
-    color: var(--green-dim);
+    color: var(--muted);
     letter-spacing: 0.2em;
     margin-bottom: 1.25rem;
-    border-top: 1px solid var(--green-faint);
+    border-top: 1px solid var(--line);
     padding-top: 1.25rem;
   }
 
@@ -155,7 +156,7 @@
     gap: 1rem;
     padding: 0.7rem 0.9rem;
     text-decoration: none;
-    color: var(--green);
+    color: var(--accent);
     border: 1px solid transparent;
     border-radius: 2px;
     transition: border-color 0.15s, background 0.15s;
@@ -164,8 +165,8 @@
   }
 
   .link-entry a:hover {
-    border-color: var(--green-dim);
-    background: rgba(0, 255, 65, 0.05);
+    border-color: var(--muted);
+    background: rgba(0, 245, 255, 0.07);
     animation: glitch 0.25s steps(2) forwards;
   }
 
@@ -193,28 +194,28 @@
 
   .link-desc {
     font-size: 0.75rem;
-    color: var(--green-dim);
+    color: var(--muted);
     letter-spacing: 0.04em;
     flex: 1;
   }
 
   .link-arrow {
     font-size: 0.75rem;
-    color: var(--green-faint);
+    color: var(--line);
     opacity: 0;
     transition: opacity 0.15s, color 0.15s;
   }
 
   .link-entry a:hover .link-arrow {
     opacity: 1;
-    color: var(--green-dim);
+    color: var(--muted);
   }
 
   /* Prompt line at bottom */
   .prompt-line {
     margin-top: 2.5rem;
     font-size: 0.8rem;
-    color: var(--green-dim);
+    color: var(--muted);
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -226,7 +227,7 @@
     bottom: 1rem;
     right: 1.2rem;
     font-size: 0.58rem;
-    color: rgba(0, 170, 43, 0.35);
+    color: rgba(154, 174, 196, 0.55);
     letter-spacing: 0.12em;
     text-align: right;
     line-height: 1.6;
@@ -250,19 +251,19 @@
   .logo-main {
     font-size: 0.72rem;
     line-height: 1.35;
-    color: var(--green);
-    text-shadow: 0 0 10px rgba(0,255,65,0.35);
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(0,245,255,0.35);
     letter-spacing: 0.01em;
     white-space: pre;
   }
   .logo-main .comment-mark {
-    color: var(--green-dim);
+    color: var(--muted);
     opacity: 0.7;
   }
 
   .logo-sub {
     font-size: 0.72rem;
-    color: var(--green-dim);
+    color: var(--muted);
     margin-top: 0.75rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -288,6 +289,10 @@
     .logo-sub  { font-size: 0.58rem; letter-spacing: 0.1em; }
     .logo-byline { font-size: 0.55rem; letter-spacing: 0.12em; }
   }
+  .link-entry a:hover { border-left: 2px solid var(--accent); }
+  .link-desc { color: #B4C2D3 !important; }
+  .link-entry a:hover .link-desc { color: var(--text-hi, #E8EDF5) !important; }
+  .dir-header, .prompt-line { color: #9AAEC4; }
 </style>
 </head>
 <body>
@@ -389,7 +394,7 @@
     </div>
 
     <div class="prompt-line">
-      <span style="color:var(--green)">root@lab</span><span style="color:var(--green-dim)">:~#</span>
+      <span style="color:var(--accent)">root@lab</span><span style="color:var(--muted)">:~#</span>
       <span class="cursor"></span>
     </div>
   </div>
