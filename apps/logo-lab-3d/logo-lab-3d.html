@@ -9012,8 +9012,18 @@ button.btn:hover,button.ghost:hover{border-color:rgba(0,245,255,.35);color:var(-
 #tr-svg path{stroke:var(--accent)}
 #panel::-webkit-scrollbar{width:6px}#panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 </style>
+<style id="br-st-back-css">
+#br-st-back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483000;
+ display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;text-decoration:none;
+ font:700 10px/1 'Space Mono',monospace;letter-spacing:.15em;color:#00F5FF;
+ background:rgba(8,11,20,.82);border:1px solid rgba(0,245,255,.25);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ opacity:.75;transition:opacity .15s,background .15s}
+#br-st-back:hover{opacity:1;background:rgba(0,245,255,.12)}
+body.ui-hidden #br-st-back{opacity:.35}
+</style>
 </head>
 <body>
+<a id="br-st-back" href="../../index.html" title="Back to index" aria-label="Back to index">&larr; INDEX</a>
 
 <div id="app">
 	<main id="stage">

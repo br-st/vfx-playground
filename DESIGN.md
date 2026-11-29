@@ -78,6 +78,9 @@ Inside each `.page`: `.sec` heading → `.row` (`.lbl` | range | `.val`) → `.s
 
 On desktop, the sheet can be docked as a 300–320px right-side panel. It keeps the same components and colours.
 
+### Back button
+Every app and remix has `<a id="br-st-back" href="../../index.html">← INDEX</a>` as the first child of `<body>`, styled by `<style id="br-st-back-css">` in `<head>`. It's a mono cyan pill fixed at the top centre, above everything, and respects the safe area. Keep the top centre clear of other UI.
+
 ### HUD
 Bottom-left, Space Mono 11px, `--dim`, tabular numbers (fps, resolution, sample count).
 
@@ -106,6 +109,7 @@ Terminal aesthetic, same palette:
 - [ ] Landing card → top bar → bottom sheet structure
 - [ ] Tabs use the cyan / violet / gold / coral order
 - [ ] Credit line present
+- [ ] `← INDEX` back button (copy the `#br-st-back` block)
 - [ ] Lives at `apps/<slug>/<slug>.html`, with an entry added to `/index.html`
 
 ---
