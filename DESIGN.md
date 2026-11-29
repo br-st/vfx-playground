@@ -133,7 +133,7 @@ Apps built on someone else's base go in `remixes/<slug>/<slug>.html`, not `apps/
 | logo-lab-3d | 🟡 Theme layer | Right-docked panel (allowed desktop variant); `#br-st-theme` override block |
 | ascii-emit | 🟡 Theme layer | Still a floating left panel; reskinned via `#br-st-theme`. TODO: migrate to landing card + bottom sheet |
 | hands | 🟡 Theme layer | Same as ascii-emit |
-| remixes/magnetosphere | ✅ Compliant | Original source credit still missing |
+| magnetosphere | ✅ Compliant | |
 | remixes/verdant-city | ✅ Compliant | Right-docked panel |
 | recgrid | 🟡 Theme layer | Start overlay restyled as a landing card; bottom controls strip kept |
 
