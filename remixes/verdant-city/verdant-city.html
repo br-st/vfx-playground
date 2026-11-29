@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VERDANT CITY // BR_ST REMIX</title>
+<meta name="theme-color" content="#080B14">
+<meta name="description" content="A living Three.js city simulation: a brutalist plan redraws itself, raises concrete towers, and becomes overgrown with lawns and bushes under real-time PBR lighting." />
+<meta name="theme-color" content="#080B14" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+  :root{
+    --bg:#080B14; --surf2:#131920; --border:#1E2A38;
+    --cyan:#00F5FF; --violet:#8B5CF6; --gold:#FFD700; --coral:#FF6B6B;
+    --text:#E8EDF5; --dim:#6B7A8D;
+    --sans:'Space Grotesk',sans-serif; --mono:'Space Mono',monospace;
+  }
+  html,body{ margin:0; height:100%; background:var(--bg); overflow:hidden; color:var(--text);
+    font-family:var(--sans); }
+  #c{ position:fixed; inset:0; display:block; }
+  #ui{ position:fixed; top:14px; right:14px; width:264px; max-height:94vh; overflow:auto;
+    background:rgba(8,11,20,.88); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--border); border-radius:16px;
+    padding:16px 16px 14px; opacity:0; transform:translateY(-6px); transition:opacity .7s ease,.7s transform ease; z-index:9; }
+  #ui.show{ opacity:1; transform:none; }
+  #ui h1{ font-size:13px; letter-spacing:.1em; margin:0 0 4px; font-weight:700; color:var(--text); font-family:var(--sans); }
+  #ui .sub{ font-size:11px; color:var(--dim); margin:0 0 12px; line-height:1.55; }
+  .grp{ font-family:var(--mono); font-size:10px; letter-spacing:.15em; color:var(--dim); margin:14px 0 8px; text-transform:uppercase; }
+  .row{ display:flex; align-items:center; gap:10px; margin:6px 0; }
+  .row label{ flex:0 0 80px; font-family:var(--mono); font-size:10.5px; color:var(--dim); letter-spacing:.01em; }
+  .row input[type=range]{ flex:1; -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:var(--border); outline:none; cursor:pointer; }
+  .row input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--cyan); cursor:pointer; box-shadow:0 0 8px rgba(0,245,255,.45); }
+  .row input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%; border:none;
+    background:var(--cyan); cursor:pointer; box-shadow:0 0 8px rgba(0,245,255,.45); }
+  .row .val{ flex:0 0 34px; text-align:right; font-family:var(--mono); font-size:11px; color:var(--cyan); }
+  .chk{ display:flex; align-items:center; gap:9px; margin:10px 0 2px; cursor:pointer; user-select:none; }
+  .chk input{ width:15px; height:15px; accent-color:var(--cyan); cursor:pointer; }
+  .chk span{ font-size:11px; letter-spacing:.02em; color:var(--text); font-family:var(--sans); }
+  #btns{ display:flex; gap:7px; margin-top:14px; flex-wrap:wrap; }
+  #btns button{ flex:1 1 auto; min-width:64px; font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.03em; color:var(--dim); cursor:pointer;
+    background:var(--surf2); border:1px solid var(--border); border-radius:9px; padding:8px 5px; transition:all .15s; }
+  #btns button:hover{ background:rgba(0,245,255,.08); border-color:rgba(0,245,255,.35); color:var(--cyan); }
+  #btns button.wide{ flex-basis:100%; background:rgba(139,92,246,.1); border-color:rgba(139,92,246,.3); color:var(--violet); }
+  #btns button.wide:hover{ background:rgba(139,92,246,.18); border-color:rgba(139,92,246,.5); color:var(--violet); }
+  #cap{ position:fixed; left:16px; top:15px; font-style:italic; font-size:13px; color:var(--text); letter-spacing:.02em; z-index:9;
+    opacity:0; transition:opacity 1s ease .3s; max-width:48vw; line-height:1.45; text-shadow:0 1px 12px rgba(0,0,0,.55); font-family:var(--sans); }
+  #cap.show{ opacity:1; }
+  #cap b{ color:var(--cyan); font-style:normal; font-weight:700; }
+  #sig{ position:fixed; right:16px; bottom:12px; font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:.16em; z-index:9; opacity:0; transition:opacity 1s ease; }
+  #sig.show{ opacity:1; }
+  #hint{ position:fixed; left:50%; bottom:13px; transform:translateX(-50%); font-family:var(--mono); font-size:10px; letter-spacing:.08em;
+    color:var(--dim); text-transform:uppercase; z-index:9; opacity:0; transition:opacity 1s ease; pointer-events:none; }
+  #hint.show{ opacity:1; }
+  #busy{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); font-family:var(--mono); font-size:11px; letter-spacing:.1em;
+    color:var(--text); background:rgba(8,11,20,.9); border:1px solid var(--border); border-radius:10px; padding:10px 16px;
+    z-index:20; opacity:0; pointer-events:none; transition:opacity .3s ease; text-transform:uppercase; }
+  #busy.show{ opacity:1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="ui">
+  <div style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.2em;color:var(--cyan);margin-bottom:4px">REMIX // BR_ST</div>
+  <h1>VERDANT AXONOMETRIC CITY</h1>
+  <p class="sub">a living city simulation: a brutalist plan perpetually re-drawn and quietly overgrown with lawns and bushes — rendered in real-time PBR.</p>
+  <p class="sub" style="font-family:var(--mono);font-size:10px;margin-top:-6px">Remixed from <a href="https://sand-morph.up.railway.app/verdant-axonometric-city" target="_blank" rel="noopener" style="color:var(--text)">Verdant Axonometric City</a><br>remix by BR_ST.GFX · coded with Claude</p>
+  <div class="grp">Massing</div>
+  <div class="row"><label>complexity</label><input id="s_complexity" type="range" min="0" max="1" step="0.01" value="0.6"><span class="val" id="v_complexity"></span></div>
+  <div class="row"><label>order</label><input id="s_order" type="range" min="0" max="1" step="0.01" value="0.7"><span class="val" id="v_order"></span></div>
+  <div class="row"><label>height</label><input id="s_height" type="range" min="0" max="1" step="0.01" value="0.6"><span class="val" id="v_height"></span></div>
+  <div class="row"><label>mass</label><input id="s_mass" type="range" min="0" max="1" step="0.01" value="0.45"><span class="val" id="v_mass"></span></div>
+  <div class="row"><label>lean</label><input id="s_lean" type="range" min="0" max="1" step="0.01" value="0.55"><span class="val" id="v_lean"></span></div>
+  <div class="row"><label>strut width</label><input id="s_strutThick" type="range" min="0.25" max="3" step="0.05" value="1"><span class="val" id="v_strutThick"></span></div>
+  <div class="grp">Lighting</div>
+  <div class="row"><label>time of day</label><input id="s_time" type="range" min="0" max="1" step="0.001" value="0.28"><span class="val" id="v_time"></span></div>
+  <div class="row"><label>ambient</label><input id="s_ambient" type="range" min="0" max="5" step="0.01" value="1"><span class="val" id="v_ambient"></span></div>
+  <div class="row"><label>fill</label><input id="s_filllight" type="range" min="0" max="5" step="0.01" value="1"><span class="val" id="v_filllight"></span></div>
+  <div class="grp">Landscape</div>
+  <div class="row"><label>greenery</label><input id="s_green" type="range" min="0" max="1" step="0.01" value="0.6"><span class="val" id="v_green"></span></div>
+  <div class="grp">Camera</div>
+  <div class="row"><label>field of view</label><input id="s_fov" type="range" min="24" max="100" step="1" value="55"><span class="val" id="v_fov"></span></div>
+  <div class="grp">Post FX</div>
+  <div class="row"><label>glow</label><input id="s_glow" type="range" min="0" max="1" step="0.01" value="0.38"><span class="val" id="v_glow"></span></div>
+  <div class="row"><label>occlusion</label><input id="s_ao" type="range" min="0" max="1" step="0.01" value="0.55"><span class="val" id="v_ao"></span></div>
+  <div class="row"><label>vignette</label><input id="s_vign" type="range" min="0" max="1" step="0.01" value="0.55"><span class="val" id="v_vign"></span></div>
+  <div class="row"><label>distortion</label><input id="s_distort" type="range" min="-1" max="1" step="0.01" value="0"><span class="val" id="v_distort"></span></div>
+  <div class="row"><label>aberration</label><input id="s_aberr" type="range" min="0" max="1" step="0.01" value="0.2"><span class="val" id="v_aberr"></span></div>
+  <div class="grp">Motion</div>
+  <div class="row"><label>drift</label><input id="s_orbit" type="range" min="0" max="1" step="0.01" value="0.25"><span class="val" id="v_orbit"></span></div>
+  <label class="chk"><input id="s_redraw" type="checkbox"><span>auto re-draft ✎</span></label>
+  <label class="chk"><input id="s_cine" type="checkbox"><span>cinematic shots ✦</span></label>
+  <div id="btns">
+    <button id="b_pal">lighting ▸</button>
+    <button id="b_cammode">perspective ⇄</button>
+    <button id="b_new">re-draft ⟳</button>
+    <button id="b_sur">surprise ✦</button>
+    <button id="b_glb" class="wide">export GLB ⬇</button>
+    <button id="b_ply" class="wide">export PLY ⬇</button>
+  </div>
+</div>
+
+<div id="cap"></div>
+<div id="sig">echohive</div>
+<div id="hint">drag orbit · shift/right-drag pan · scroll zoom/dolly · H ui · M lighting · P perspective · N re-draft · S surprise · C cinematic · E export GLB · Space freeze</div>
+<div id="busy"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+/* ===================== seeded rng ===================== */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296; }; }
+let SEED=(Math.random()*1e9)|0, rng=mulberry32(SEED);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=(e0,e1,x)=>{ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+const TAU=Math.PI*2, DEG=Math.PI/180;
+const V=THREE.Vector3;
+
+/* ===================== shared noise glsl ===================== */
+const NOISE=`
+float h31(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h31(i+vec3(0,0,0)),h31(i+vec3(1,0,0)),f.x),
+                 mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),
+                 mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.02+1.7; a*=0.5; } return s; }
+float hash21(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+`;
+
+/* ===================== form DNA ===================== */
+const SPEC={ complexity:0.6, order:0.62, height:0.8, mass:0.45, lean:0.55, green:0.6, orbit:0.25, strutThick:1.0 };
+const _cx=location.search.match(/[?&]cx=([0-9.]+)/); if(_cx) SPEC.complexity=clamp(parseFloat(_cx[1]),0,1);
+
+/* ===================== three boot ===================== */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+let dpr=Math.min(devicePixelRatio||1,2);
+renderer.setPixelRatio(dpr);
+renderer.setSize(innerWidth,innerHeight);
+
+const scene=new THREE.Scene();
+const solidsGroup=new THREE.Group(); scene.add(solidsGroup);
+
+/* PBR environment (soft studio reflections, no external HDRI needed) */
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.06).texture;
+
+/* ===================== camera (axonometric orthographic ⇄ perspective dolly) ===================== */
+let camAz=Math.PI*0.25, camEl=0.52;
+let frustH=12, fitH=12, fitR=10;                 // orthographic zoom (frustum half-height)
+let perspDist=40, fitPerspDist=40;               // perspective zoom (true dolly distance)
+let fovDeg=55;
+const ORTHO_DIST=160;                             // fixed stand-off distance for the ortho camera (apparent size is frustum-driven, not distance-driven)
+const target=new V(0,6,0);
+let camMode='ortho';                              // 'ortho' | 'persp'
+const orthoCamera=new THREE.OrthographicCamera(-12,12,12,-12,0.1,900);
+const perspCamera=new THREE.PerspectiveCamera(fovDeg, innerWidth/innerHeight, 0.05, 2000);
+let camera=orthoCamera;
+const panOffset=new THREE.Vector3(), _camRight=new THREE.Vector3(), _camUp=new THREE.Vector3();
+function setCamMode(mode){
+  camMode=mode; camera=(mode==='persp')?perspCamera:orthoCamera;
+  if(renderPass) renderPass.camera=camera;
+  applyCam();
+}
+function minElFor(dist){
+  // keep the camera's world Y at least 1 unit above the ground plane regardless of stand-off distance.
+  // ORTHO_DIST is fixed (160) so a shallow negative angle used to put the ortho camera WAY below y=0,
+  // clipping straight through the floor/building bases — this scales the floor with actual distance.
+  return Math.asin(clamp((1.0-target.y)/Math.max(5,dist), -0.6, 0.6));
+}
+function applyCam(){
+  const dist = camMode==='persp' ? perspDist : ORTHO_DIST;
+  camEl=clamp(camEl, minElFor(dist), 1.42);   // safety net: enforced here too, so a mode switch or cinematic lerp can never leave the camera below the floor
+  const a=innerWidth/innerHeight, ce=Math.cos(camEl);
+  const cam = camMode==='persp' ? perspCamera : orthoCamera;
+  cam.position.set(target.x+dist*ce*Math.sin(camAz),
+                    target.y+dist*Math.sin(camEl),
+                    target.z+dist*ce*Math.cos(camAz));
+  cam.up.set(0,1,0); cam.lookAt(target);
+  cam.updateMatrixWorld(); _camRight.setFromMatrixColumn(cam.matrixWorld,0); _camUp.setFromMatrixColumn(cam.matrixWorld,1);
+  if(camMode==='persp'){
+    cam.aspect=a; cam.fov=fovDeg;
+    cam.near=Math.max(0.03, perspDist*0.012); cam.far=Math.max(300,(spanR||20)*8+perspDist);
+    cam.updateProjectionMatrix();
+  } else {
+    cam.left=-frustH*a; cam.right=frustH*a; cam.top=frustH; cam.bottom=-frustH;
+    cam.updateProjectionMatrix();
+  }
+}
+
+/* ===================== lighting rig (real PBR lights) ===================== */
+const sunLight=new THREE.DirectionalLight(0xffffff,3.0);
+sunLight.castShadow=true;
+sunLight.shadow.mapSize.set(2048,2048);
+sunLight.shadow.bias=-0.00018;
+sunLight.shadow.normalBias=0.02;
+scene.add(sunLight); scene.add(sunLight.target);
+
+const hemiLight=new THREE.HemisphereLight(0x4d688c,0x14120d,0.38);
+scene.add(hemiLight);
+
+const fillLight=new THREE.DirectionalLight(0x5d7aa8,0.16);
+scene.add(fillLight); scene.add(fillLight.target);
+
+const LIGHT_PRESETS=[
+  { name:'Sunrise',  sun:0xff9a56, sunI:2.9, elev:0.22, az:0.7,  hemiSky:0x5a4a5c, hemiGround:0x120e0a, hemiI:0.26, bg:0x38222a, fog:0x4a2e2e, exposure:0.86 },
+  { name:'Midday',   sun:0xfff0da, sunI:3.6, elev:0.92, az:2.4,  hemiSky:0x2f4266, hemiGround:0x171712, hemiI:0.42, bg:0x1c2438, fog:0x28324a, exposure:0.92 },
+  { name:'Overcast', sun:0xa8afb6, sunI:1.3, elev:0.85, az:1.1, hemiSky:0x8a9096, hemiGround:0x24231f, hemiI:0.62, bg:0x8f949a, fog:0xaab0b6, exposure:0.88 },
+  { name:'Sunset',   sun:0xff7038, sunI:2.6, elev:0.14,  az:4.4,  hemiSky:0x3a2440, hemiGround:0x0e0a12, hemiI:0.24, bg:0x1f1420, fog:0x2c1a24, exposure:0.94 },
+];
+const _c1=new THREE.Color(), _c2=new THREE.Color(), _cA=new THREE.Color(), _cB=new THREE.Color();
+function lightPresetAt(t){
+  t=((t%1)+1)%1;
+  const n=LIGHT_PRESETS.length, f=t*n, i0=Math.floor(f)%n, i1=(i0+1)%n, lt=f-Math.floor(f);
+  const A=LIGHT_PRESETS[i0], B=LIGHT_PRESETS[i1];
+  return {
+    name: lt<0.5?A.name:B.name,
+    sun: _c1.copy(new THREE.Color(A.sun)).lerp(_c2.copy(new THREE.Color(B.sun)), lt).clone(),
+    sunI: lerp(A.sunI,B.sunI,lt), elev: lerp(A.elev,B.elev,lt), az: lerp(A.az,B.az,lt),
+    hemiSky: _cA.copy(new THREE.Color(A.hemiSky)).lerp(_cB.copy(new THREE.Color(B.hemiSky)), lt).clone(),
+    hemiGround: new THREE.Color(A.hemiGround).lerp(new THREE.Color(B.hemiGround), lt),
+    hemiI: lerp(A.hemiI,B.hemiI,lt),
+    bg: new THREE.Color(A.bg).lerp(new THREE.Color(B.bg), lt),
+    fog: new THREE.Color(A.fog).lerp(new THREE.Color(B.fog), lt),
+    exposure: lerp(A.exposure,B.exposure,lt),
+    idx0:i0
+  };
+}
+let timeOfDay=0.28;
+let ambientMul=1.0, fillMul=1.0;   // user-controlled multipliers on top of the preset baseline
+const FILL_BASE=0.2;
+const sunDir=new V();
+function applyLighting(){
+  const p=lightPresetAt(timeOfDay);
+  sunDir.set(Math.cos(p.elev)*Math.sin(p.az), Math.sin(p.elev), Math.cos(p.elev)*Math.cos(p.az)).normalize();
+  const dist=Math.max(60, (spanR||20)*3.2);
+  sunLight.position.copy(target).addScaledVector(sunDir, dist);
+  sunLight.target.position.copy(target);
+  sunLight.target.updateMatrixWorld();
+  sunLight.color.copy(p.sun); sunLight.intensity=p.sunI;
+  fillLight.position.copy(target).addScaledVector(sunDir,-dist*0.6).add(new V(0,dist*0.3,0));
+  fillLight.target.position.copy(target); fillLight.target.updateMatrixWorld();
+  fillLight.intensity=FILL_BASE*fillMul;
+  hemiLight.color.copy(p.hemiSky); hemiLight.groundColor.copy(p.hemiGround); hemiLight.intensity=p.hemiI*ambientMul;
+  scene.environmentIntensity=ambientMul;   // the RoomEnvironment IBL was previously fixed at full strength regardless of this slider — it was washing out the key/fill balance no matter how low hemi/fill were set
+  scene.background=p.bg.clone();
+  if(!scene.fog) scene.fog=new THREE.Fog(p.fog.getHex(), 10, 10);
+  scene.fog.color.copy(p.fog);
+  scene.fog.near=Math.max(3, (fitR||10)*0.75);
+  scene.fog.far=Math.max(18, (fitR||10)*5.6);
+  renderer.toneMappingExposure=p.exposure;
+  fitSunShadow();
+  setCaption(p.name);
+}
+function fitSunShadow(){
+  const r=Math.max(spanR*1.6, 14), h=Math.max(topY*1.3, 10);
+  const cam=sunLight.shadow.camera;
+  cam.left=-r; cam.right=r; cam.top=r; cam.bottom=-r; cam.near=1; cam.far=Math.max(140,(spanR||20)*6.5+h);
+  cam.updateProjectionMatrix();
+}
+
+/* ===================== concrete building material (PBR, instanced, growth) ===================== */
+const uBuildT={value:0}, uBMin={value:0}, uBMax={value:1}, uBaseY={value:0}, uTopY={value:12}, uTime={value:0};
+const CONCRETE_TINT_GLSL=`
+vec3 pickTint(float i){
+  if(i<0.5) return vec3(1.0,1.0,1.0);
+  if(i<1.5) return vec3(1.05,1.0,0.93);
+  if(i<2.5) return vec3(0.92,0.97,1.05);
+  if(i<3.5) return vec3(0.97,0.98,0.93);
+  if(i<4.5) return vec3(1.04,0.96,0.98);
+  return vec3(0.90,0.90,0.88);
+}`;
+const INST_VERT_COMMON=`
+attribute vec3 iCenter, iSize; attribute float iTone, iCid;
+uniform float uBuildT, uBMin, uBMax;
+varying float vGrow; varying float vTone; varying float vCid; varying vec3 vWPos;`;
+const INST_BEGIN_VERTEX=`
+{
+  vec3 wp = iCenter + transformed*iSize;
+  float baseY = iCenter.y - iSize.y*0.5;
+  float raw = 0.7*iCenter.y + 0.7*length(iCenter.xz);
+  float birth = (raw-uBMin)/max(0.001,(uBMax-uBMin));
+  float g = clamp((uBuildT-birth)/0.05,0.0,1.0); g=g*g*(3.0-2.0*g);
+  wp.y = baseY + (wp.y-baseY)*max(g,0.0008);
+  transformed = wp;
+  vGrow=g; vTone=iTone; vCid=iCid; vWPos=wp;
+}`;
+function makeConcreteMat(){
+  const m=new THREE.MeshStandardMaterial({ color:0xACA79C, roughness:0.94, metalness:0.02, envMapIntensity:0.55 });
+  m.shadowSide=THREE.FrontSide;
+  m.onBeforeCompile=(shader)=>{
+    shader.uniforms.uBuildT=uBuildT; shader.uniforms.uBMin=uBMin; shader.uniforms.uBMax=uBMax;
+    shader.uniforms.uBaseY=uBaseY; shader.uniforms.uTopY=uTopY; shader.uniforms.uTime=uTime;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${INST_VERT_COMMON}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${INST_BEGIN_VERTEX}`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${NOISE}\n${CONCRETE_TINT_GLSL}\nvarying float vGrow; varying float vTone; varying float vCid; varying vec3 vWPos; uniform float uBaseY, uTopY, uTime;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow<=0.0015) discard;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{
+        float smu=fbm(vWPos*0.9+vec3(0.0,3.0,0.0));
+        float speck=step(0.985, hash21(vWPos.xz*37.0+vWPos.y*11.0));
+        float ao=mix(0.5,1.0, smoothstep(uBaseY-0.6,uTopY*0.42+uBaseY,vWPos.y));
+        vec3 tint=pickTint(vCid);
+        diffuseColor.rgb *= vTone;
+        diffuseColor.rgb *= mix(vec3(1.0), tint, 0.14);
+        diffuseColor.rgb *= mix(0.9,1.06, smu) * ao;
+        diffuseColor.rgb *= mix(1.0,0.7, speck*0.5);
+      }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor *= mix(0.88,1.12, fbm(vWPos*1.6));`);
+  };
+  return m;
+}
+const concreteMat=makeConcreteMat();
+const concreteStrutMat=(()=>{
+  const m=new THREE.MeshStandardMaterial({ color:0x3a3b3d, roughness:0.85, metalness:0.05, envMapIntensity:0.5 });
+  m.onBeforeCompile=(shader)=>{
+    shader.uniforms.uBuildT=uBuildT;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute float aTone, aBirth, aBaseY; uniform float uBuildT; varying float vGrow2; varying float vTone2; varying vec3 vWPos2;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n{
+        float g=clamp((uBuildT-aBirth)/0.05,0.0,1.0); g=g*g*(3.0-2.0*g);
+        vec3 wp=position; wp.y=aBaseY+(position.y-aBaseY)*max(g,0.0008);
+        transformed=wp; vGrow2=g; vTone2=aTone; vWPos2=wp;
+      }`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vGrow2; varying float vTone2; varying vec3 vWPos2;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow2<=0.0015) discard;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{ float smu=fbm(vWPos2*0.9); diffuseColor.rgb *= vTone2 * mix(0.9,1.05,smu); }`);
+  };
+  return m;
+})();
+
+/* ===================== shadow-map depth materials (must mirror the growth/instance vertex transform, or shadows render the un-grown template box) ===================== */
+const depthMatInstanced=(()=>{
+  const m=new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile=(shader)=>{
+    shader.uniforms.uBuildT=uBuildT; shader.uniforms.uBMin=uBMin; shader.uniforms.uBMax=uBMax;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${INST_VERT_COMMON}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${INST_BEGIN_VERTEX}`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying float vGrow; varying float vTone; varying float vCid; varying vec3 vWPos;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow<=0.0015) discard;`);
+  };
+  return m;
+})();
+const depthMatStrut=(()=>{
+  const m=new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile=(shader)=>{
+    shader.uniforms.uBuildT=uBuildT;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute float aTone, aBirth, aBaseY; uniform float uBuildT; varying float vGrow2;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n{
+        float g=clamp((uBuildT-aBirth)/0.05,0.0,1.0); g=g*g*(3.0-2.0*g);
+        vec3 wp=position; wp.y=aBaseY+(position.y-aBaseY)*max(g,0.0008);
+        transformed=wp; vGrow2=g;
+      }`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying float vGrow2;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow2<=0.0015) discard;`);
+  };
+  return m;
+})();
+
+/* ===================== foliage materials (canopy/bush green, trunk bark, lawn/ground grass) ===================== */
+function makeFoliageMat(baseColor, roughness){
+  const m=new THREE.MeshStandardMaterial({ color:baseColor, roughness, metalness:0.0, envMapIntensity:0.4 });
+  m.onBeforeCompile=(shader)=>{
+    shader.uniforms.uBuildT=uBuildT; shader.uniforms.uBMin=uBMin; shader.uniforms.uBMax=uBMax;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${INST_VERT_COMMON}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${INST_BEGIN_VERTEX}`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vGrow; varying float vTone; varying float vCid; varying vec3 vWPos;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow<=0.0015) discard;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{
+        float leaf=fbm(vWPos*1.4+vec3(0.0,4.0,0.0));
+        diffuseColor.rgb *= vTone;
+        diffuseColor.rgb *= mix(0.82,1.1, leaf);
+      }`);
+  };
+  return m;
+}
+const bushMat=makeFoliageMat(0x24541f, 0.9);        // low bushes (darker, denser green)
+const barkMat=makeFoliageMat(0x4a3520, 0.95);       // trunks (brown bark)
+const lawnMat=makeFoliageMat(0x2e7a2a, 0.72);        // park / roof lawns (bright grass, richer blade texture)
+lawnMat.onBeforeCompile=(shader)=>{
+  shader.uniforms.uBuildT=uBuildT; shader.uniforms.uBMin=uBMin; shader.uniforms.uBMax=uBMax;
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>', `#include <common>\n${INST_VERT_COMMON}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${INST_BEGIN_VERTEX}`);
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vGrow; varying float vTone; varying float vCid; varying vec3 vWPos;`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if(vGrow<=0.0015) discard;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>\n{
+      float blade=fbm(vWPos*9.0+vec3(0.0,7.0,0.0));
+      float patch=fbm(vWPos*0.6+vec3(3.0));
+      vec3 deep=vec3(0.09,0.32,0.10), lush=vec3(0.30,0.62,0.20);
+      vec3 grassCol=mix(deep,lush, clamp(blade*0.6+patch*0.4,0.0,1.0));
+      diffuseColor.rgb = grassCol * vTone;
+    }`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor *= mix(0.85,1.05, fbm(vWPos*4.0));`);
+};
+
+/* ground plane — black, glossy floor that mirrors the actual city (planar reflection), blurring with distance.
+   The plane re-centers under the camera target every frame (see tick()) so it behaves like an infinite floor
+   and never shows its own edge, regardless of zoom or elevation angle. */
+const reflBaseSize=1024;
+const reflectionRT=new THREE.WebGLRenderTarget(reflBaseSize, reflBaseSize, { minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, generateMipmaps:true });
+function fitReflectionRT(){
+  const a=innerWidth/innerHeight;
+  reflectionRT.setSize(reflBaseSize, Math.max(2,Math.round(reflBaseSize/a)));
+}
+fitReflectionRT();
+const uReflMatrix={value:new THREE.Matrix4()}, uReflTex={value:reflectionRT.texture}, uReflAmt={value:0.32};
+const reflOrtho=new THREE.OrthographicCamera(-12,12,12,-12,0.1,900);
+const reflPersp=new THREE.PerspectiveCamera(55,1,0.05,2000);
+const _reflLook=new THREE.Vector3(), _savedClear=new THREE.Color();
+function updateReflection(){
+  const src=camera, cam=(camMode==='persp')?reflPersp:reflOrtho;
+  if(camMode==='persp'){ cam.fov=src.fov; cam.aspect=src.aspect; cam.near=src.near; cam.far=src.far; }
+  else { cam.left=src.left; cam.right=src.right; cam.top=src.top; cam.bottom=src.bottom; cam.near=src.near; cam.far=src.far; }
+  const gY=groundMesh.position.y;
+  cam.position.set(src.position.x, 2*gY-src.position.y, src.position.z);
+  _reflLook.set(target.x, 2*gY-target.y, target.z);
+  cam.up.set(0,1,0); cam.lookAt(_reflLook);
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  uReflMatrix.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  groundMesh.visible=false;
+  const prevRT=renderer.getRenderTarget();
+  renderer.getClearColor(_savedClear); const prevAlpha=renderer.getClearAlpha();
+  renderer.setRenderTarget(reflectionRT); renderer.setClearColor(0x000000,1); renderer.clear();
+  renderer.render(scene, cam);
+  renderer.setRenderTarget(prevRT);
+  renderer.setClearColor(_savedClear, prevAlpha);
+  groundMesh.visible=true;
+}
+const groundMat=new THREE.MeshStandardMaterial({ color:0x040404, roughness:0.30, metalness:0.25, envMapIntensity:1.35 });
+groundMat.onBeforeCompile=(shader)=>{
+  shader.uniforms.uReflMatrix=uReflMatrix; shader.uniforms.tReflection=uReflTex; shader.uniforms.uReflAmt=uReflAmt;
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform mat4 uReflMatrix; varying vec4 vReflClip; varying vec3 vGWPos;`)
+    .replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 wp4 = modelMatrix * vec4(transformed,1.0); vReflClip = uReflMatrix * wp4; vGWPos = wp4.xyz; }`);
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${NOISE}\nvarying vec4 vReflClip; varying vec3 vGWPos; uniform sampler2D tReflection; uniform float uReflAmt;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>\n{
+      float g1=fbm(vGWPos*0.25); float g2=fbm(vGWPos*3.5+vec3(9.0));
+      diffuseColor.rgb *= mix(0.9,1.05, g1) * mix(0.96,1.02, g2);
+    }`)
+    // hooked at the very end (after tonemapping/colorspace) so we mix against the SAME final colour space
+    // that the reflection texture was baked in (it went through an identical renderer.render() pass)
+    .replace('#include <dithering_fragment>', `{
+      vec2 ruv=(vReflClip.xy/max(0.0001,vReflClip.w))*0.5+0.5;
+      float edgeFade=smoothstep(0.0,0.08,ruv.x)*smoothstep(1.0,0.92,ruv.x)*smoothstep(0.0,0.08,ruv.y)*smoothstep(1.0,0.92,ruv.y);
+      float distF=length(vGWPos-cameraPosition);
+      float lod=clamp(0.5+distF*0.012, 0.0, 3.5);
+      vec3 reflCol=textureLod(tReflection, clamp(ruv,0.0,1.0), lod).rgb;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, reflCol, uReflAmt*edgeFade);
+    }\n#include <dithering_fragment>`);
+};
+const groundGeo=new THREE.PlaneGeometry(800,800,1,1); groundGeo.rotateX(-Math.PI/2);
+const groundMesh=new THREE.Mesh(groundGeo, groundMat);
+groundMesh.position.y=-0.06; groundMesh.receiveShadow=true; groundMesh.castShadow=false;
+scene.add(groundMesh);
+
+/* ===================== massing generator (one merged mesh, thousands of boxes) ===================== */
+// unit-box template (indexed: 24 verts / 36 indices) — manually transformed & merged for one draw call
+const _t=new THREE.BoxGeometry(1,1,1);
+const TPOS=_t.getAttribute('position').array, TNOR=_t.getAttribute('normal').array, TIDX=_t.getIndex().array;
+_t.dispose();
+// low-poly canopy template (rounded blob for trees/bushes)
+const _ic=new THREE.IcosahedronGeometry(0.5,1);
+const CPOS=_ic.getAttribute('position').array, CNOR=_ic.getAttribute('normal').array;   // icosa is non-indexed (drawArrays)
+_ic.dispose();
+
+let solidMesh=null, strutMesh=null, bushMesh=null, boxFolMesh=null, boxFolMesh2=null;
+let topY=12, spanR=8, bbMinX=0,bbMaxX=0,bbMinZ=0,bbMaxZ=0,bbMaxY=0, centerX=0,centerZ=0;
+let majors=[];                 // major blocks {x,z,hw,hd,base,top} for framing
+// SOLIDS = GPU-instanced unit cubes — per box we keep only center+size+tone+building-id; birth/baseY/normal derived in-shader
+let iCenter,iSize,iTone,iCid, nInst, CAP, curTint=0;
+// STRUTS / bridges (rotated boxes) = a tiny merged per-vertex mesh
+let sPos,sNor,sTone,sBirth,sBaseY,sIdx, sV,sI,sBox; const SCAP=4096;
+// FOLIAGE = instanced canopies (icosa, trees+bushes) + box-foliage (trunks+lawns)
+let cCenter,cSize,cTone,cCid,nCan, cBushCount, bCenter,bSize,bTone,bCid,nBox; const FCAP=20000;
+let bmnB,bmxB, boxCount;        // birth raw range (shared by solids+struts+foliage, normalized to 0..1)
+let massIdx=[];                 // instance indices that are a building's actual structural mass (one per block, from cladMass) —
+                                 // recorded explicitly at generation time so the exporter can always keep these, instead of guessing
+                                 // from box dimensions (which mis-fired on thin cantilevered/clustered masses and dropped them).
+function allocBuffers(){
+  iCenter=new Float32Array(CAP*3); iSize=new Float32Array(CAP*3); iTone=new Float32Array(CAP); iCid=new Float32Array(CAP); nInst=0;
+  massIdx=[];
+  sPos=new Float32Array(SCAP*24*3); sNor=new Int8Array(SCAP*24*3); sTone=new Float32Array(SCAP*24);
+  sBirth=new Float32Array(SCAP*24); sBaseY=new Float32Array(SCAP*24); sIdx=new Uint32Array(SCAP*36);
+  cCenter=new Float32Array(FCAP*3); cSize=new Float32Array(FCAP*3); cTone=new Float32Array(FCAP); cCid=new Float32Array(FCAP); nCan=0; cBushCount=0;
+  bCenter=new Float32Array(FCAP*3); bSize=new Float32Array(FCAP*3); bTone=new Float32Array(FCAP); bCid=new Float32Array(FCAP); nBox=0;
+  sV=0; sI=0; sBox=0; boxCount=0; bmnB=1e9; bmxB=-1e9;
+}
+function trackB(cx,cy,cz){ const raw=0.7*cy+0.7*Math.hypot(cx,cz); if(raw<bmnB)bmnB=raw; if(raw>bmxB)bmxB=raw;
+  if(cx<bbMinX)bbMinX=cx; if(cx>bbMaxX)bbMaxX=cx; if(cz<bbMinZ)bbMinZ=cz; if(cz>bbMaxZ)bbMaxZ=cz; }
+function pushCanopy(cx,cy,cz, r, tone, cid){ if(nCan>=FCAP) return; const o=nCan*3;
+  cCenter[o]=cx; cCenter[o+1]=cy; cCenter[o+2]=cz; cSize[o]=r; cSize[o+1]=r*0.92; cSize[o+2]=r; cTone[nCan]=tone; cCid[nCan]=cid||0; nCan++;
+  if(cid) cBushCount++;
+  trackB(cx,cy,cz); }
+function pushFol(cx,cy,cz, w,h,d, tone, cid){ if(nBox>=FCAP) return; const o=nBox*3;
+  bCenter[o]=cx; bCenter[o+1]=cy; bCenter[o+2]=cz; bSize[o]=w; bSize[o+1]=h; bSize[o+2]=d; bTone[nBox]=tone; bCid[nBox]=cid; nBox++; trackB(cx,cy,cz); }
+// axis-aligned box → ONE instance; reveal-birth + baseY + normal all reconstructed in the vertex shader
+function pushBox(cx,cy,cz, w,h,d, rz, ry, tone, birth){
+  if(nInst>=CAP) return;
+  const o=nInst*3; iCenter[o]=cx; iCenter[o+1]=cy; iCenter[o+2]=cz; iSize[o]=w; iSize[o+1]=h; iSize[o+2]=d; iTone[nInst]=tone; iCid[nInst]=curTint;
+  const hw=w*0.5,hd=d*0.5,hh=h*0.5;
+  if(cx-hw<bbMinX)bbMinX=cx-hw; if(cx+hw>bbMaxX)bbMaxX=cx+hw; if(cz-hd<bbMinZ)bbMinZ=cz-hd; if(cz+hd>bbMaxZ)bbMaxZ=cz+hd; if(cy+hh>bbMaxY)bbMaxY=cy+hh;
+  const raw=0.7*cy+0.7*Math.hypot(cx,cz); if(raw<bmnB)bmnB=raw; if(raw>bmxB)bmxB=raw;
+  nInst++; boxCount++;
+}
+
+/* arbitrary-orientation box (struts / bridges) — ax,ay,az = half-extent vectors */
+function pushOBB(cx,cy,cz, ax,ay,az, tone, birth){
+  if(sBox>=SCAP) return;
+  const base=sV; let minY=1e9;
+  const L=(v)=>{ const m=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/m,v[1]/m,v[2]/m]; };
+  const nax=L(ax), nay=L(ay), naz=L(az);
+  for(let k=0;k<24;k++){
+    const tu=TPOS[k*3]*2, tv=TPOS[k*3+1]*2, tw=TPOS[k*3+2]*2;
+    const px=cx+tu*ax[0]+tv*ay[0]+tw*az[0], py=cy+tu*ax[1]+tv*ay[1]+tw*az[1], pz=cz+tu*ax[2]+tv*ay[2]+tw*az[2];
+    const tnx=TNOR[k*3],tny=TNOR[k*3+1],tnz=TNOR[k*3+2];
+    let nx=tnx*nax[0]+tny*nay[0]+tnz*naz[0], ny=tnx*nax[1]+tny*nay[1]+tnz*naz[1], nz=tnx*nax[2]+tny*nay[2]+tnz*naz[2];
+    const nl=Math.hypot(nx,ny,nz)||1; nx/=nl;ny/=nl;nz/=nl;
+    const o=base+k, o3=o*3;
+    sPos[o3]=px; sPos[o3+1]=py; sPos[o3+2]=pz; sNor[o3]=(nx*127)|0; sNor[o3+1]=(ny*127)|0; sNor[o3+2]=(nz*127)|0; sTone[o]=tone; sBirth[o]=birth;
+    if(py<minY)minY=py;
+    if(px<bbMinX)bbMinX=px; if(px>bbMaxX)bbMaxX=px; if(pz<bbMinZ)bbMinZ=pz; if(pz>bbMaxZ)bbMaxZ=pz; if(py>bbMaxY)bbMaxY=py;
+  }
+  for(let k=0;k<24;k++) sBaseY[base+k]=minY;
+  for(let k=0;k<36;k++) sIdx[sI+k]=base+TIDX[k];
+  sV+=24; sI+=36; sBox++; boxCount++;
+  if(birth<bmnB)bmnB=birth; if(birth>bmxB)bmxB=birth;
+}
+
+function buildMassing(){
+  topY=6; spanR=4; majors=[];
+  bbMinX=bbMinZ=1e9; bbMaxX=bbMaxZ=-1e9; bbMaxY=0;
+  if(solidMesh){ solidsGroup.remove(solidMesh); solidMesh.geometry.dispose(); solidMesh=null; }   // free before re-alloc (memory)
+  if(strutMesh){ solidsGroup.remove(strutMesh); strutMesh.geometry.dispose(); strutMesh=null; }
+  if(bushMesh){ solidsGroup.remove(bushMesh); bushMesh.geometry.dispose(); bushMesh=null; }
+  if(boxFolMesh){ solidsGroup.remove(boxFolMesh); boxFolMesh.geometry.dispose(); boxFolMesh=null; }
+  if(boxFolMesh2){ solidsGroup.remove(boxFolMesh2); boxFolMesh2.geometry.dispose(); boxFolMesh2=null; }
+
+  const cmp=SPEC.complexity, ord=SPEC.order, Hs=1.2+SPEC.height*7.5, M=SPEC.mass;
+  const fat=lerp(0.85,1.4,M);
+  // ---- this build's temperament: per-axis symmetry can differ (orderly in X, wild in Z, etc.) ----
+  const chaos=clamp((1-ord)*lerp(0.5,1.6,rng()), 0, 1.45);
+  const symX = rng() < (0.20 + ord*0.62);     // mirror left↔right?
+  const symZ = rng() < (0.12 + ord*0.50);     // mirror front↔back?
+  const vScale=lerp(0.65,1.5,rng()), sprawl=lerp(0.6,1.7,rng());   // tower-forest ↔ sprawl bias
+  CAP=Math.max(120000, Math.min(10000000, Math.round(10000000*Math.pow(cmp,4.5))));   // ~1M at default, 10M at max
+  const DEPTH=3+Math.round(cmp*5);
+  const protr=0.05+0.12*M;
+  const CELLCAP=280+Math.round(cmp*1720);
+  allocBuffers();
+  const _t0=performance.now();
+  const pick=(w)=>{ let tot=0; for(const k in w) tot+=w[k]; let r=rng()*tot; for(const k in w){ r-=w[k]; if(r<=0) return k; } };
+
+  // recursively greeble one axis-aligned facade — studs, then studs-on-studs (self-similar)
+  function greeble(axis, sign, cx,cy,cz, hw,hh,hd, depth, tone, birth){
+    if(boxCount>=CAP || hh<0.13) return;
+    const faceH=2*hh, faceW=(axis==='x'? 2*hd : 2*hw);
+    let gv=clamp(2+Math.round(faceH*(1.0+cmp*1.8)),2,64);
+    let gu=clamp(1+Math.round(faceW*(0.85+cmp*1.4)),1,52);
+    if(gv*gu>CELLCAP){ const s=Math.sqrt(CELLCAP/(gv*gu)); gv=Math.max(2,Math.round(gv*s)); gu=Math.max(1,Math.round(gu*s)); }
+    const dv=faceH/gv, du=faceW/gu, t=protr*lerp(0.55,1.0,depth/3.0+0.34);
+    const u0=(axis==='x'? cz : cx)-faceW/2, base=(axis==='x'? cx+sign*hw : cz+sign*hd);
+    const fill=0.78;
+    for(let iv=0; iv<gv; iv++) for(let iu=0; iu<gu; iu++){
+      if(boxCount>=CAP) return;
+      const r=rng();
+      if(r<0.13) continue;                                   // a recessed window/void
+      const vC=cy-hh+(iv+0.5)*dv, uC=u0+(iu+0.5)*du, sw=du*fill, sh=dv*fill;
+      const bb=birth+0.04+0.05*(iv/gv), st=tone*lerp(0.85,1.02,r);
+      if(axis==='x') pushBox(base+sign*t*0.5, vC, uC, t, sh, sw, 0,0, st, bb);
+      else           pushBox(uC, vC, base+sign*t*0.5, sw, sh, t, 0,0, st, bb);
+      if(depth>0 && r>0.46 && boxCount<CAP){                 // sub-greeble this stud's outer face (more recursion = more fractal)
+        if(axis==='x') greeble('x',sign, base+sign*t*0.5, vC, uC, t*0.5, sh*0.5, sw*0.5, depth-1, tone, bb+0.03);
+        else           greeble('z',sign, uC, vC, base+sign*t*0.5, sw*0.5, sh*0.5, t*0.5, depth-1, tone, bb+0.03);
+      }
+    }
+  }
+
+  // ---- alternate facade vocabularies (colonnade portico, string-course banding) ----
+  function faceColonnade(axis,sign, cx,cy,cz, hw,hh,hd, tone,birth){
+    const faceW=(axis==='x'?2*hd:2*hw), base=(axis==='x'?cx+sign*hw:cz+sign*hd), u0=(axis==='x'?cz:cx)-faceW/2;
+    const n=clamp(2+Math.round(faceW*(0.32+cmp*0.3)),2,10), t=protr*1.5, colW=faceW/n*0.5, colH=hh*2*0.82, cyc=cy-hh+colH*0.5+hh*0.06;
+    for(let i=0;i<n;i++){ if(boxCount>=CAP) return; const uC=u0+(i+0.5)*(faceW/n);
+      if(axis==='x') pushBox(base+sign*t*0.5, cyc, uC, t, colH, colW, 0,0, tone*0.9, birth+0.03);
+      else           pushBox(uC, cyc, base+sign*t*0.5, colW, colH, t, 0,0, tone*0.9, birth+0.03); }
+    // lintel + base band
+    if(axis==='x'){ pushBox(base+sign*t*0.6, cy+hh-hh*0.13, cz, t*1.1, hh*0.20, hd*0.98, 0,0, tone*1.02, birth+0.05);
+                    pushBox(base+sign*t*0.6, cy-hh+hh*0.10, cz, t*1.1, hh*0.15, hd*0.98, 0,0, tone*0.95, birth+0.04); }
+    else { pushBox(cx, cy+hh-hh*0.13, base+sign*t*0.6, hw*0.98, hh*0.20, t*1.1, 0,0, tone*1.02, birth+0.05);
+           pushBox(cx, cy-hh+hh*0.10, base+sign*t*0.6, hw*0.98, hh*0.15, t*1.1, 0,0, tone*0.95, birth+0.04); }
+  }
+  function faceBanded(axis,sign, cx,cy,cz, hw,hh,hd, tone,birth){
+    const faceW=(axis==='x'?2*hd:2*hw), base=(axis==='x'?cx+sign*hw:cz+sign*hd), u0=(axis==='x'?cz:cx)-faceW/2;
+    const nb=clamp(2+Math.round(hh*1.3),2,9), t=protr*1.15, bandH=Math.min(0.22,hh*0.10);
+    for(let i=0;i<nb;i++){ if(boxCount>=CAP) return; const vC=cy-hh+(i+0.5)/nb*2*hh;
+      if(axis==='x') pushBox(base+sign*t*0.5, vC, cz, t, bandH, hd*0.96, 0,0, tone*0.97, birth+0.02+i*0.01);
+      else           pushBox(cx, vC, base+sign*t*0.5, hw*0.96, bandH, t, 0,0, tone*0.97, birth+0.02+i*0.01); }
+    const nm=clamp(2+Math.round(faceW*0.45),2,9), mw=faceW/nm*0.2;
+    for(let i=0;i<nm;i++){ if(boxCount>=CAP) return; if(rng()<0.45) continue; const uC=u0+(i+0.5)*faceW/nm;
+      if(axis==='x') pushBox(base+sign*t*0.4, cy, uC, t*0.8, hh*1.9, mw, 0,0, tone*0.9, birth+0.03);
+      else           pushBox(uC, cy, base+sign*t*0.4, mw, hh*1.9, t*0.8, 0,0, tone*0.9, birth+0.03); }
+  }
+  // crenellated parapet ringing a block's top
+  function parapet(b, tone, birth){
+    const top=b.cy+b.hh+(b.hh>0.45?Math.min(0.2,b.hh*0.16):0)+0.02;
+    const mh=Math.min(0.7,b.hh*0.5), step=Math.max(0.55, Math.min(b.hw,b.hd)*0.65), mwid=step*0.42;
+    for(let u=-b.hw+step*0.5; u<=b.hw; u+=step){ if(boxCount>=CAP) return; for(const sz of [-1,1])
+      pushBox(b.cx+u, top+mh*0.5, b.cz+sz*b.hd, mwid, mh, mwid, 0,0, tone*1.03, birth+0.07); }
+    for(let u=-b.hd+step*0.5; u<=b.hd; u+=step){ if(boxCount>=CAP) return; for(const sx of [-1,1])
+      pushBox(b.cx+sx*b.hw, top+mh*0.5, b.cz+u, mwid, mh, mwid, 0,0, tone*1.03, birth+0.07); }
+  }
+
+  // pass 1 — the solid massing (always emitted: defines the silhouette)
+  let topApprox=10;
+  function cladMass(b){
+    curTint=(b.cid+hueOffset)%6;                                                // this building's colour
+    const f=clamp((b.cy)/topApprox,0,1);
+    const tone=lerp(0.78,1.06,f)*lerp(0.95,1.04,b.r);
+    const birth=b.cy*0.7 + Math.hypot(b.cx,b.cz)*0.7 + b.gen*0.2 + b.r*0.25;   // grows up AND out over time
+    b._t=tone; b._b=birth; b._f=f;
+    const _before=nInst;
+    pushBox(b.cx,b.cy,b.cz, b.hw*2,b.hh*2,b.hd*2, 0,0, tone, birth);
+    if(nInst>_before) massIdx.push(nInst-1);   // this instance IS the building's core mass — always keep it on export
+    majors.push({x:b.cx,z:b.cz,hw:b.hw,hd:b.hd,base:b.cy-b.hh,top:b.cy+b.hh});
+    const small=Math.min(b.hw,b.hd);
+    if(small>0.55){ const pw=small*0.24;
+      for(const sx of [-1,1]) for(const sz of [-1,1])
+        pushBox(b.cx+sx*(b.hw-pw*0.4), b.cy, b.cz+sz*(b.hd-pw*0.4), pw, b.hh*2.04, pw, 0,0, tone*0.9, birth+0.02); }
+    if(b.hh>0.45) pushBox(b.cx, b.cy+b.hh, b.cz, b.hw*2.16, Math.min(0.2,b.hh*0.16), b.hd*2.16, 0,0, tone*1.06, birth+0.05);
+    if(small>0.8 && b.hh>0.55 && rng()<0.5) parapet(b,tone,birth);
+  }
+  // pass 2 — the fine facade vocabulary (consumes the remaining volume budget)
+  function cladFaces(b){
+    curTint=(b.cid+hueOffset)%6;                                                // this building's colour
+    const tone=b._t, birth=b._b, f=b._f;
+    const depth=clamp(DEPTH-Math.floor(b.gen*0.5),0,DEPTH);
+    for(const ax of [['x',1],['x',-1],['z',1],['z',-1]]){
+      if(boxCount>=CAP) return;
+      const style = b.hh<0.42 ? 'grid' : pick({grid:1.6, colonnade:(b.hh>0.7?0.8:0)+(f>0.25?0.3:0), banded:0.6});
+      if(style==='colonnade') faceColonnade(ax[0],ax[1], b.cx,b.cy,b.cz, b.hw,b.hh,b.hd, tone,birth);
+      else if(style==='banded') faceBanded(ax[0],ax[1], b.cx,b.cy,b.cz, b.hw,b.hh,b.hd, tone,birth);
+      else greeble(ax[0],ax[1], b.cx,b.cy,b.cz, b.hw,b.hh,b.hd, depth, tone, birth);
+    }
+  }
+
+  // =================== GROWTH GRAMMAR (accretive, all directions) ===================
+  const blocks=[], struts=[]; let cidCounter=0; const hueOffset=(rng()*6)|0;
+  const B=(cx,cy,cz,hw,hh,hd,gen,cid)=>{ const b={cx,cy,cz,hw,hh,hd,gen,r:rng(),cid:cid||0}; blocks.push(b); return b; };
+  const TARGET=90+Math.round(cmp*640);
+  const s0hw=(3.2+rng()*2.6)*fat, s0hd=(3.0+rng()*2.4)*fat, s0hh=(0.9+rng()*1.0)*Hs;
+  const seed=B(0,s0hh,0, s0hw,s0hh,s0hd, 0);
+  const anchors=[]; const A=(b,dir,scale,gen)=>anchors.push({b,dir,scale,gen});
+  A(seed,'up',Math.min(s0hw,s0hd),0);
+  A(seed,'+x',s0hd,0); A(seed,'-x',s0hd,0); A(seed,'+z',s0hw,0); A(seed,'-z',s0hw,0);
+  const SGN={'+x':[1,0],'-x':[-1,0],'+z':[0,1],'-z':[0,-1]};
+  const LAT=['+x','-x','+z','-z'];
+  let guard=0;
+  while(blocks.length<TARGET && anchors.length && guard++<TARGET*9){
+    // pick anchor — biased toward larger features so big masses form first
+    let bi=0,best=-1, tries=Math.min(4,anchors.length);
+    for(let s=0;s<tries;s++){ const j=(rng()*anchors.length)|0, sc=anchors[j].scale*(0.4+rng()); if(sc>best){best=sc;bi=j;} }
+    const an=anchors.splice(bi,1)[0], pb=an.b, dir=an.dir, sc=an.scale, gen=an.gen+1;
+    if(sc<0.42 || gen>11+cmp*13) continue;
+    const vert=(dir==='up'), g=SGN[dir]||[0,0];
+    // anchor point on the parent
+    let ax=pb.cx, ay=pb.cy, az=pb.cz;
+    if(vert){ ay=pb.cy+pb.hh; ax+=(rng()-0.5)*pb.hw; az+=(rng()-0.5)*pb.hd; }
+    else { ax=pb.cx+g[0]*pb.hw; az=pb.cz+g[1]*pb.hd; ay=pb.cy+(rng()-0.5)*pb.hh*1.2;
+           if(g[0]===0) ax+=(rng()-0.5)*pb.hw*1.2; if(g[1]===0) az+=(rng()-0.5)*pb.hd*1.2; }
+    const op = vert ? pick({STACK:2.4*(0.4+SPEC.height)*vScale, SPIRE:1.0*(0.4+SPEC.height)*vScale, SPREAD:0.35, CLUSTER:0.35})
+                    : pick({CANTILEVER:(1.0+SPEC.lean*1.2)*sprawl, WING:1.0*sprawl, FOOTING:1.25*sprawl, CLUSTER:0.5});
+    let nb=null;
+    if(op==='STACK'){
+      const hw=Math.max(0.4,pb.hw*lerp(0.78,0.97,rng())), hd=Math.max(0.4,pb.hd*lerp(0.78,0.97,rng())), hh=0.4+lerp(0.7,1.7,rng())*Hs*0.5;
+      nb=B(pb.cx+(rng()-0.5)*(pb.hw-hw)*1.5*chaos, pb.cy+pb.hh+hh-hh*0.14, pb.cz+(rng()-0.5)*(pb.hd-hd)*1.5*chaos, hw,hh,hd, gen);
+    } else if(op==='SPIRE'){
+      const hw=Math.max(0.22,pb.hw*lerp(0.24,0.46,rng())), hd=Math.max(0.22,pb.hd*lerp(0.24,0.46,rng())), hh=lerp(3.0,8.0,rng())*Math.max(1.0,Hs*0.45);
+      nb=B(pb.cx+(rng()-0.5)*pb.hw*0.6*chaos, pb.cy+pb.hh+hh-hh*0.08, pb.cz+(rng()-0.5)*pb.hd*0.6*chaos, hw,hh,hd, gen);
+    } else if(op==='SPREAD'){
+      const hw=pb.hw*lerp(1.0,1.55,rng()), hd=pb.hd*lerp(1.0,1.55,rng()), hh=lerp(0.22,0.5,rng())*sc;
+      nb=B(pb.cx,(pb.cy+pb.hh+hh-hh*0.25),pb.cz, hw,hh,hd, gen);
+    } else if(op==='CLUSTER'){
+      const hw=sc*lerp(0.3,0.6,rng()), hd=sc*lerp(0.3,0.6,rng()), hh=sc*lerp(0.3,0.75,rng());
+      nb=B(ax+g[0]*hw*0.6, Math.max(hh+0.05, ay+(vert?hh:(rng()-0.5)*sc*chaos)), az+g[1]*hd*0.6, hw,hh,hd, gen);
+    } else if(op==='CANTILEVER' || op==='WING'){
+      const armLen=sc*(op==='WING'?lerp(2.2,5.0,rng()):lerp(1.6,3.8,rng()));
+      const thin = op==='WING'? lerp(0.16,0.36,rng()) : lerp(0.3,0.7,rng());
+      const hw= g[0]? armLen : (op==='WING'? pb.hw*lerp(0.8,1.3,rng()) : sc*lerp(0.4,0.8,rng()));
+      const hd= g[1]? armLen : (op==='WING'? pb.hd*lerp(0.8,1.3,rng()) : sc*lerp(0.4,0.8,rng()));
+      const hh= thin*sc + 0.18;
+      const ext=g[0]?hw:hd, overlap=Math.min(ext*0.55, 0.4+sc*0.25);
+      const ccx= g[0]? ax+g[0]*(ext-overlap) : ax, ccz= g[1]? az+g[1]*(ext-overlap) : az;
+      const ccy= Math.max(hh+0.05, ay + SPEC.lean*sc*0.5*rng());            // lean lifts the arm into an overhang
+      nb=B(ccx, ccy, ccz, hw,hh,hd, gen);
+    } else if(op==='FOOTING'){
+      const off=sc*lerp(3.6,7.8,rng());
+      const ccx=pb.cx+g[0]*(pb.hw+off), ccz=pb.cz+g[1]*(pb.hd+off);
+      const hw=sc*lerp(0.8,1.4,rng()), hd=sc*lerp(0.8,1.4,rng()), hh=lerp(1.0,2.4,rng())*Hs;
+      nb=B(ccx, hh, ccz, hw,hh,hd, gen);
+      struts.push({p0:[pb.cx+g[0]*pb.hw, pb.cy+pb.hh*0.3, pb.cz+g[1]*pb.hd],
+                   p1:[ccx-g[0]*hw, Math.min(pb.cy+pb.hh*0.3, hh*1.6), ccz-g[1]*hd], t:0.34*fat});
+    }
+    if(!nb) continue;
+    nb.cid = (op==='FOOTING') ? (++cidCounter) : pb.cid;   // each grounded sub-complex = its own colour; towers/arms inherit
+    // spawn child anchors (decayed scale → self-similar taper)
+    const ns=sc*lerp(0.78,0.93,rng());
+    const pUp=(op==='STACK'||op==='SPIRE'||op==='FOOTING')?0.96:(op==='SPREAD'?0.72:0.45);
+    if(rng()<pUp && ns>0.48) A(nb,'up',Math.min(nb.hw,nb.hd),gen);
+    if((op==='CANTILEVER'||op==='WING') && !vert && rng()<0.72 && ns>0.5) A(nb,dir,ns,gen);   // momentum → long arm
+    if(op==='FOOTING' && rng()<0.62 && ns>0.5) A(nb, dir||LAT[(rng()*4)|0], ns, gen);          // footings chain outward
+    let nSide=(op==='CANTILEVER'||op==='WING'||op==='FOOTING')?1:(rng()<0.7?1:0);
+    if(rng()<0.5*chaos) nSide++;                                                              // extra sprawl when chaotic
+    for(let s=0;s<nSide;s++){ if(ns<0.48) break; if(rng()<0.8) A(nb,LAT[(rng()*4)|0],ns,gen); }
+  }
+
+  // ---- mixed symmetry: each axis decided independently → symmetric in one direction, chaotic in another ----
+  if(symX){ const o1=blocks.slice();
+    for(const b of o1) if(Math.abs(b.cx)>b.hw*0.35) B(-b.cx,b.cy,b.cz, b.hw,b.hh,b.hd, b.gen, b.cid);
+    const s1=struts.slice(); for(const s of s1) struts.push({p0:[-s.p0[0],s.p0[1],s.p0[2]], p1:[-s.p1[0],s.p1[1],s.p1[2]], t:s.t});
+  }
+  if(symZ){ const o2=blocks.slice();
+    for(const b of o2) if(Math.abs(b.cz)>b.hd*0.35) B(b.cx,b.cy,-b.cz, b.hw,b.hh,b.hd, b.gen, b.cid);
+    const s2=struts.slice(); for(const s of s2) struts.push({p0:[s.p0[0],s.p0[1],-s.p0[2]], p1:[s.p1[0],s.p1[1],-s.p1[2]], t:s.t});
+  }
+
+  // ---- leaning buttress beams to the taller masses ----
+  topApprox=blocks.reduce((m,b)=>Math.max(m,b.cy+b.hh),10);
+  const nButt=2+Math.round(cmp*3+SPEC.lean*3);
+  for(let i=0;i<nButt;i++){
+    const tb=blocks[(rng()*blocks.length)|0]; if(tb.cy+tb.hh<topApprox*0.32) continue;
+    const a=rng()*TAU, rootR=Math.max(tb.hw,tb.hd)+(1.4+rng()*2.2)*fat;
+    struts.push({p0:[tb.cx+Math.cos(a)*rootR,0,tb.cz+Math.sin(a)*rootR],
+                 p1:[tb.cx+Math.cos(a)*tb.hw*0.7, tb.cy+(rng()-0.4)*tb.hh, tb.cz+Math.sin(a)*tb.hd*0.7],
+                 t:(0.3+SPEC.lean*0.28)*fat});
+  }
+
+  // ---- sky-bridges spanning between the taller masses ----
+  const tall=blocks.filter(b=>b.cy+b.hh>topApprox*0.5);
+  const nBr=Math.round(cmp*5*(0.4+chaos));
+  for(let i=0;i<nBr && tall.length>1;i++){
+    const a=tall[(rng()*tall.length)|0], b2=tall[(rng()*tall.length)|0]; if(a===b2) continue;
+    const d=Math.hypot(a.cx-b2.cx, a.cz-b2.cz); if(d<2.5 || d>15*fat) continue;
+    const y=Math.min(a.cy+a.hh, b2.cy+b2.hh)*lerp(0.45,0.88,rng());
+    struts.push({p0:[a.cx,y,a.cz], p1:[b2.cx,y,b2.cz], t:0.42*fat});
+  }
+
+  // ---- EMIT: massing for every block first, then fine detail (shuffled) until the volume budget ----
+  for(const b of blocks) cladMass(b);
+  for(const s of struts){
+    const dx=s.p1[0]-s.p0[0], dy=s.p1[1]-s.p0[1], dz=s.p1[2]-s.p0[2], len=Math.hypot(dx,dy,dz);
+    if(len<0.3) continue;
+    const dir=[dx/len,dy/len,dz/len];
+    let up=(Math.abs(dy)/len>0.93)?[1,0,0]:[0,1,0];
+    let axv=[dir[1]*up[2]-dir[2]*up[1], dir[2]*up[0]-dir[0]*up[2], dir[0]*up[1]-dir[1]*up[0]];
+    let al=Math.hypot(axv[0],axv[1],axv[2])||1; axv=[axv[0]/al*s.t*SPEC.strutThick*0.5, axv[1]/al*s.t*SPEC.strutThick*0.5, axv[2]/al*s.t*SPEC.strutThick*0.5];
+    let azv=[dir[1]*axv[2]-dir[2]*axv[1], dir[2]*axv[0]-dir[0]*axv[2], dir[0]*axv[1]-dir[1]*axv[0]];
+    let zl=Math.hypot(azv[0],azv[1],azv[2])||1; azv=[azv[0]/zl*s.t*SPEC.strutThick*0.5, azv[1]/zl*s.t*SPEC.strutThick*0.5, azv[2]/zl*s.t*SPEC.strutThick*0.5];
+    const c=[(s.p0[0]+s.p1[0])/2,(s.p0[1]+s.p1[1])/2,(s.p0[2]+s.p1[2])/2];
+    pushOBB(c[0],c[1],c[2], axv,[dx*0.5,dy*0.5,dz*0.5],azv, 0.68, c[1]*0.7+Math.hypot(c[0],c[2])*0.7);
+  }
+  const order=blocks.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){ const j=(rng()*(i+1))|0, t=order[i]; order[i]=order[j]; order[j]=t; }
+  for(const oi of order){ if(boxCount>=CAP-400) break; cladFaces(blocks[oi]); }
+
+  // ---- VEGETATION (the city is chaotic; the LANDSCAPE is planned & orderly) ----
+  // aligned rectangular lawns dropped into courtyards, rooftop gardens, and small hedge bushes. No trees for now — focus is the grass itself.
+  const green=SPEC.green;
+  if(green>0.02){
+    const vcx=(bbMinX+bbMaxX)*0.5, vcz=(bbMinZ+bbMaxZ)*0.5, vr=Math.max((bbMaxX-bbMinX),(bbMaxZ-bbMinZ))*0.5;
+    const blocked=(x,z)=>{ for(let i=0;i<majors.length;i++){ const m=majors[i]; if((m.top-m.base)>3.0 && Math.abs(x-m.x)<m.hw+0.5 && Math.abs(z-m.z)<m.hd+0.5) return true; } return false; };
+    const nearCity=(x,z,rad)=>{ for(let i=0;i<majors.length;i++){ const m=majors[i]; if(Math.abs(x-m.x)<m.hw+rad && Math.abs(z-m.z)<m.hd+rad) return true; } return false; };
+    const bush=(x,y,z,s)=>{ pushCanopy(x, y+s*0.42, z, s*0.55, 0.92, 1);
+      if(rng()<0.5) pushCanopy(x+s*0.35, y+s*0.32, z+s*0.15, s*0.36, 0.88, 1); };            // small clustered bush
+    const bushLine=(cx,cz,w,d,y,gap)=>{ const sp=1.15;
+      const cols=Math.max(2,Math.round(w/sp)), rows=Math.max(2,Math.round(d/sp));
+      for(let a=0;a<cols;a++) for(let b=0;b<rows;b++){
+        const onEdge = a===0||b===0||a===cols-1||b===rows-1;
+        if(!onEdge || rng()<gap) continue;
+        bush(cx-w*0.5+(a+0.5)*(w/cols), y, cz-d*0.5+(b+0.5)*(d/rows), 0.5+rng()*0.35); } };
+    // ground parks — aligned rectangles dropped into OPEN COURTYARDS embedded in the city (grid-snapped, never random perimeter)
+    const cell=Math.max(7, vr*0.22);
+    for(let gx=vcx-vr; gx<=vcx+vr+1e-3; gx+=cell) for(let gz=vcz-vr; gz<=vcz+vr+1e-3; gz+=cell){
+      if(blocked(gx,gz) || !nearCity(gx,gz,cell*1.3)) continue;                            // open, but surrounded by city
+      if(rng()<0.6*green){ const pw=cell*0.8, pd=cell*0.8;
+        pushFol(gx,0.14,gz, pw,0.28,pd, 0.98, 0);                                          // lawn
+        bushLine(gx,gz, pw*0.9, pd*0.9, 0, 0.55); }                                        // hedge of bushes ringing the lawn
+    }
+    // rooftop gardens — lawn + bush edging on flat-topped masses
+    for(const m of majors){ if(m.hw>1.4 && m.hd>1.4 && (m.top-m.base)>2.5 && rng()<0.32*green){
+      pushFol(m.x, m.top+0.1, m.z, m.hw*1.8, 0.18, m.hd*1.8, 0.98, 0);                     // roof lawn
+      bushLine(m.x,m.z, m.hw*1.7, m.hd*1.7, m.top, 0.6); }
+    }
+    // bushes softening the base of ground-level buildings
+    for(const m of majors){ if(m.base>0.5 || m.hw<1.0 || m.hd<1.0 || rng()>0.4*green) continue;
+      const n=2+Math.round(rng()*3);
+      for(let i=0;i<n;i++){ const side=(rng()*4)|0, t=(rng()-0.5)*1.6;
+        let x=m.x,z=m.z;
+        if(side===0){ x=m.x+m.hw+0.35; z=m.z+t*m.hd; } else if(side===1){ x=m.x-m.hw-0.35; z=m.z+t*m.hd; }
+        else if(side===2){ z=m.z+m.hd+0.35; x=m.x+t*m.hw; } else { z=m.z-m.hd-0.35; x=m.x+t*m.hw; }
+        if(!blocked(x,z)) bush(x,0,z, 0.4+rng()*0.3);
+      }
+    }
+  }
+
+  // ---- finalize: instanced solids (one draw call) + a small merged strut mesh ----
+  uBMin.value=bmnB; uBMax.value=bmxB;
+  const sgB=new THREE.InstancedBufferGeometry();
+  sgB.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(TPOS),3));
+  sgB.setAttribute('normal',   new THREE.Float32BufferAttribute(Float32Array.from(TNOR),3));
+  sgB.setIndex(Array.from(TIDX));
+  sgB.setAttribute('iCenter', new THREE.InstancedBufferAttribute(iCenter.subarray(0,nInst*3),3));
+  sgB.setAttribute('iSize',   new THREE.InstancedBufferAttribute(iSize.subarray(0,nInst*3),3));
+  sgB.setAttribute('iTone',   new THREE.InstancedBufferAttribute(iTone.subarray(0,nInst),1));
+  sgB.setAttribute('iCid',    new THREE.InstancedBufferAttribute(iCid.subarray(0,nInst),1));
+  sgB.instanceCount=nInst; sgB.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,bbMaxY*0.5,0), 1e7);
+  solidMesh=new THREE.Mesh(sgB, concreteMat); solidMesh.frustumCulled=false; solidMesh.castShadow=true; solidMesh.receiveShadow=true; solidMesh.customDepthMaterial=depthMatInstanced; solidsGroup.add(solidMesh);
+  if(sBox>0){
+    const span=Math.max(1e-3, bmxB-bmnB); for(let i=0;i<sV;i++) sBirth[i]=(sBirth[i]-bmnB)/span;
+    const tg=new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(sPos.subarray(0,sV*3),3));
+    tg.setAttribute('normal',   new THREE.BufferAttribute(sNor.subarray(0,sV*3),3,true));
+    tg.setAttribute('aTone',    new THREE.BufferAttribute(sTone.subarray(0,sV),1));
+    tg.setAttribute('aBirth',   new THREE.BufferAttribute(sBirth.subarray(0,sV),1));
+    tg.setAttribute('aBaseY',   new THREE.BufferAttribute(sBaseY.subarray(0,sV),1));
+    tg.setIndex(new THREE.BufferAttribute(sIdx.subarray(0,sI),1)); tg.computeBoundingSphere();
+    strutMesh=new THREE.Mesh(tg, concreteStrutMat); strutMesh.frustumCulled=false; strutMesh.castShadow=true; strutMesh.receiveShadow=true; strutMesh.customDepthMaterial=depthMatStrut; solidsGroup.add(strutMesh);
+  }
+  // ---- foliage: instanced canopies (icosa, trees+bushes) + box-foliage (trunks + lawns), same reveal & growth ----
+  function instGeo(POS,NOR,IDX, ce,sz,to,ci,n){
+    const g=new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(POS),3));
+    g.setAttribute('normal',   new THREE.Float32BufferAttribute(Float32Array.from(NOR),3));
+    if(IDX) g.setIndex(Array.from(IDX));
+    g.setAttribute('iCenter', new THREE.InstancedBufferAttribute(ce.subarray(0,n*3),3));
+    g.setAttribute('iSize',   new THREE.InstancedBufferAttribute(sz.subarray(0,n*3),3));
+    g.setAttribute('iTone',   new THREE.InstancedBufferAttribute(to.subarray(0,n),1));
+    g.setAttribute('iCid',    new THREE.InstancedBufferAttribute(ci.subarray(0,n),1));
+    g.instanceCount=n; g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,bbMaxY*0.5,0), 1e7);
+    return g;
+  }
+  if(nCan>0){
+    // canopy buffer is bushes only for now (trees removed) — one instanced mesh, no material split needed
+    bushMesh=new THREE.Mesh(instGeo(CPOS,CNOR,null, cCenter,cSize,cTone,cCid,nCan), bushMat);
+    bushMesh.frustumCulled=false; bushMesh.castShadow=true; bushMesh.receiveShadow=true; bushMesh.customDepthMaterial=depthMatInstanced; solidsGroup.add(bushMesh);
+  }
+  if(nBox>0){
+    // split box-foliage into lawns (cid 0, grass material) vs trunks (cid 1, bark material)
+    const lawnIdx=[], trunkIdx=[];
+    for(let i=0;i<nBox;i++){ (bCid[i]>0.5?trunkIdx:lawnIdx).push(i); }
+    const gatherB=(idxArr)=>{ const n=idxArr.length, ce=new Float32Array(n*3), sz=new Float32Array(n*3), to=new Float32Array(n), ci=new Float32Array(n);
+      for(let k=0;k<n;k++){ const i=idxArr[k]; ce[k*3]=bCenter[i*3];ce[k*3+1]=bCenter[i*3+1];ce[k*3+2]=bCenter[i*3+2];
+        sz[k*3]=bSize[i*3];sz[k*3+1]=bSize[i*3+1];sz[k*3+2]=bSize[i*3+2]; to[k]=bTone[i]; ci[k]=bCid[i]; }
+      return {n,ce,sz,to,ci}; };
+    if(lawnIdx.length){ const l=gatherB(lawnIdx); boxFolMesh=new THREE.Mesh(instGeo(TPOS,TNOR,TIDX, l.ce,l.sz,l.to,l.ci,l.n), lawnMat);
+      boxFolMesh.frustumCulled=false; boxFolMesh.castShadow=false; boxFolMesh.receiveShadow=true; boxFolMesh.customDepthMaterial=depthMatInstanced; solidsGroup.add(boxFolMesh); }
+    if(trunkIdx.length){ const tr=gatherB(trunkIdx); const trunkMesh=new THREE.Mesh(instGeo(TPOS,TNOR,TIDX, tr.ce,tr.sz,tr.to,tr.ci,tr.n), barkMat);
+      trunkMesh.frustumCulled=false; trunkMesh.castShadow=true; trunkMesh.receiveShadow=true; trunkMesh.customDepthMaterial=depthMatInstanced; solidsGroup.add(trunkMesh); boxFolMesh2=trunkMesh; }
+  }
+  console.log('verdant-axonometric-city volumes:', boxCount.toLocaleString(), '· bushes', cBushCount.toLocaleString(), '· build', (performance.now()-_t0).toFixed(0)+'ms');
+  iCenter=iSize=iTone=iCid=sPos=sNor=sTone=sBirth=sBaseY=sIdx=null;
+  // keep cCenter/cSize/cTone/cCid and bCenter/bSize/bTone/bCid alive — the OBJ exporter reads them directly from these CPU arrays
+
+  // ---- framing (from the actual bounding box, so sprawls frame too) ----
+  centerX=(bbMinX+bbMaxX)*0.5; centerZ=(bbMinZ+bbMaxZ)*0.5; topY=bbMaxY;
+  const exX=(bbMaxX-bbMinX)*0.5, exZ=(bbMaxZ-bbMinZ)*0.5, exY=topY*0.5;
+  spanR=Math.max(exX, exZ, topY*0.5, 5);
+  fitR=Math.max(exY*1.05, exX, exZ, 4)*1.08;
+  target.set(centerX, topY*0.46, centerZ);
+  uBaseY.value=0; uTopY.value=topY;
+}
+
+/* ===================== post-processing (AO + bloom + lens FX + filmic tone mapping) ===================== */
+const composer=new EffectComposer(renderer);
+composer.setPixelRatio(dpr); composer.setSize(innerWidth,innerHeight);
+// attach a depth texture to both ping-pong targets so passes after RenderPass can reconstruct scene depth
+function attachDepthTexture(rt){
+  const dt=new THREE.DepthTexture(rt.width, rt.height);
+  dt.type=THREE.UnsignedIntType;
+  rt.depthTexture=dt;
+}
+attachDepthTexture(composer.renderTarget1);
+attachDepthTexture(composer.renderTarget2);
+const renderPass=new RenderPass(scene,camera);
+composer.addPass(renderPass);
+
+/* ---- ambient occlusion (depth + screen-space-derived-normal SSAO; works with our custom instanced/growth geometry
+   because it reads the SAME depth the main pass already rendered, rather than re-rendering with an override material) ---- */
+const aoPass=new ShaderPass({
+  uniforms:{ tDiffuse:{value:null}, tDepth:{value:null},
+    cameraProjectionMatrixInverse:{value:new THREE.Matrix4()}, cameraProjectionMatrix:{value:new THREE.Matrix4()},
+    uResolution:{value:new THREE.Vector2(innerWidth*dpr,innerHeight*dpr)}, uRadius:{value:1.4}, uIntensity:{value:1.1}, uBias:{value:0.03} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader:`varying vec2 vUv; uniform sampler2D tDiffuse, tDepth;
+    uniform mat4 cameraProjectionMatrixInverse, cameraProjectionMatrix;
+    uniform vec2 uResolution; uniform float uRadius, uIntensity, uBias;
+    vec3 getViewPos(vec2 uv){
+      float d=texture2D(tDepth,uv).x;
+      vec4 ndc=vec4(uv*2.0-1.0, d*2.0-1.0, 1.0);
+      vec4 vp=cameraProjectionMatrixInverse*ndc;
+      return vp.xyz/vp.w;
+    }
+    void main(){
+      vec4 base=texture2D(tDiffuse,vUv);
+      vec3 P=getViewPos(vUv);
+      vec3 Pdx=getViewPos(vUv+vec2(1.0/uResolution.x,0.0))-P;
+      vec3 Pdy=getViewPos(vUv+vec2(0.0,1.0/uResolution.y))-P;
+      vec3 N=normalize(cross(Pdx,Pdy));
+      vec3 up=abs(N.z)<0.99?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0);
+      vec3 T=normalize(cross(up,N)); vec3 B=cross(N,T);
+      float occlusion=0.0; const int SAMPLES=8;
+      for(int i=0;i<SAMPLES;i++){
+        float a=float(i)/float(SAMPLES)*15.19;
+        float r=(float(i)+1.0)/float(SAMPLES);
+        vec3 tang=normalize(vec3(cos(a),sin(a),0.5+0.5*r));
+        vec3 sampleDir=T*tang.x+B*tang.y+N*tang.z;
+        vec3 samplePos=P+sampleDir*uRadius*r;
+        vec4 clip=cameraProjectionMatrix*vec4(samplePos,1.0);
+        vec2 suv=(clip.xy/clip.w)*0.5+0.5;
+        if(suv.x<0.0||suv.x>1.0||suv.y<0.0||suv.y>1.0) continue;
+        vec3 sceneP=getViewPos(suv);
+        float rangeCheck=smoothstep(0.0,1.0, uRadius/max(0.0001,abs(P.z-sceneP.z)));
+        occlusion += (sceneP.z >= samplePos.z+uBias ? 1.0 : 0.0) * rangeCheck;
+      }
+      float ao=1.0-clamp(occlusion/float(SAMPLES)*uIntensity, 0.0, 1.0);
+      base.rgb *= ao;
+      gl_FragColor=base;
+    }`
+});
+aoPass.render=function(renderer, writeBuffer, readBuffer){
+  this.uniforms.tDiffuse.value=readBuffer.texture;
+  this.uniforms.tDepth.value=readBuffer.depthTexture;
+  this.uniforms.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+  this.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+  this.fsQuad.material=this.material;
+  if(this.renderToScreen){ renderer.setRenderTarget(null); this.fsQuad.render(renderer); }
+  else { renderer.setRenderTarget(writeBuffer); if(this.clear) renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil); this.fsQuad.render(renderer); }
+};
+composer.addPass(aoPass);
+
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.38, 0.6, 0.92);
+composer.addPass(bloomPass);
+
+/* ---- final grade: vignette + contrast + lens distortion + chromatic aberration, all in one pass ---- */
+const gradePass=new ShaderPass({
+  uniforms:{ tDiffuse:{value:null}, uVign:{value:0.55}, uContrast:{value:1.12}, uDistort:{value:0.0}, uAberration:{value:0.0} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader:`varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uVign, uContrast, uDistort, uAberration;
+    vec2 barrel(vec2 uv, float amt){
+      vec2 cc=uv-0.5; float r2=dot(cc,cc);
+      return uv + cc*r2*amt;
+    }
+    void main(){
+      vec2 uv=barrel(vUv, uDistort*1.4);
+      vec2 dir=normalize(uv-0.5+1e-6); float rr=length(uv-0.5);
+      float ab=uAberration*0.02*rr;
+      float rC=texture2D(tDiffuse, uv-dir*ab).r;
+      float gC=texture2D(tDiffuse, uv).g;
+      float bC=texture2D(tDiffuse, uv+dir*ab).b;
+      vec4 c=vec4(rC,gC,bC,1.0);
+      if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) c.rgb=vec3(0.0);
+      float vig=smoothstep(1.05,0.28,length((uv-0.5)*vec2(1.15,1.0)));
+      c.rgb*=mix(1.0,vig,uVign);
+      c.rgb=(c.rgb-0.5)*uContrast+0.5;
+      gl_FragColor=c; }`
+});
+composer.addPass(gradePass);
+const vignettePass=gradePass; // kept for backward reference
+composer.addPass(new OutputPass());
+
+/* ===================== captions ===================== */
+const capEl=document.getElementById('cap');
+function setCaption(presetName){
+  capEl.innerHTML=`<b>${presetName}.</b> a living axonometric city simulation of ${boxCount.toLocaleString()} concrete volumes.`;
+}
+
+/* ===================== lifecycle (draft → hold → erase) ===================== */
+let mode='build', mt=0;
+const FORCE_GROWN=/[?&]grown/.test(location.search);
+function redraft(reseed){
+  if(reseed){ SEED=(Math.random()*1e9)|0; rng=mulberry32(SEED); }
+  else rng=mulberry32(SEED);
+  buildMassing();
+  applyLighting();
+  fitFrame();
+  if(FORCE_GROWN){ mode='hold'; mt=0; uBuildT.value=1.25; }
+  else { mode='build'; mt=0; uBuildT.value=0; }
+  if(cine.on) newShot();
+}
+function fitFrame(){
+  const a=innerWidth/innerHeight;
+  fitH=Math.max(topY*0.54, fitR/Math.max(a,0.8))*1.06;
+  fitPerspDist=fitR/Math.max(0.08,Math.tan(fovDeg*0.5*DEG))*1.3;
+  if(!userTouched){ frustH=fitH; perspDist=fitPerspDist; }
+}
+
+/* ===================== UI ===================== */
+const $=id=>document.getElementById(id);
+function fmt(id,v){ const el=$('v_'+id); if(el) el.textContent=Number.isInteger(v)?v:v.toFixed(2); }
+const sliders=[['complexity','s_complexity'],['order','s_order'],['height','s_height'],['mass','s_mass'],['lean','s_lean'],['strutThick','s_strutThick'],['green','s_green'],['orbit','s_orbit']];
+let rebuildTimer=null;
+function scheduleRebuild(){ clearTimeout(rebuildTimer); rebuildTimer=setTimeout(()=>redraft(false),200); }
+for(const [k,id] of sliders){ const el=$(id); el.value=SPEC[k]; fmt(k,SPEC[k]);
+  el.addEventListener('input',()=>{ SPEC[k]=parseFloat(el.value); fmt(k,SPEC[k]); if(k==='orbit') return; scheduleRebuild(); }); }
+$('s_time').value=timeOfDay; fmt('time',timeOfDay);
+$('s_time').addEventListener('input',e=>{ timeOfDay=parseFloat(e.target.value); fmt('time',timeOfDay); applyLighting(); });
+$('s_ambient').value=ambientMul; fmt('ambient',ambientMul);
+$('s_ambient').addEventListener('input',e=>{ ambientMul=parseFloat(e.target.value); fmt('ambient',ambientMul); applyLighting(); });
+$('s_filllight').value=fillMul; fmt('filllight',fillMul);
+$('s_filllight').addEventListener('input',e=>{ fillMul=parseFloat(e.target.value); fmt('filllight',fillMul); applyLighting(); });
+let autoRedraw=false; $('s_redraw').addEventListener('change',e=>autoRedraw=e.target.checked);
+$('b_pal').onclick=()=>{
+  const n=LIGHT_PRESETS.length, cur=Math.floor(timeOfDay*n)%n, next=(cur+1)%n;
+  timeOfDay=next/n; $('s_time').value=timeOfDay; fmt('time',timeOfDay); applyLighting();
+};
+$('b_new').onclick=()=>redraft(true);
+$('b_sur').onclick=()=>{
+  SEED=(Math.random()*1e9)|0; rng=mulberry32(SEED);
+  SPEC.complexity=0.3+rng()*0.7; SPEC.order=rng(); SPEC.height=0.3+rng()*0.7;
+  SPEC.mass=rng(); SPEC.lean=rng(); SPEC.green=0.25+rng()*0.7;
+  for(const [k,id] of sliders){ $(id).value=SPEC[k]; fmt(k,SPEC[k]); }
+  timeOfDay=rng(); $('s_time').value=timeOfDay; fmt('time',timeOfDay);
+  redraft(false);   // surprise never resets the camera/viewpoint
+};
+$('b_glb').onclick=()=>exportGLB();
+$('b_ply').onclick=()=>exportPLY();
+$('s_fov').value=fovDeg; fmt('fov',fovDeg);
+$('s_fov').addEventListener('input',e=>{ fovDeg=parseFloat(e.target.value); fmt('fov',fovDeg); fitFrame(); });
+$('b_cammode').onclick=()=>{ setCamMode(camMode==='ortho'?'persp':'ortho'); $('b_cammode').textContent=(camMode==='persp'?'axonometric ⇄':'perspective ⇄'); };
+
+/* ---- post FX controls ---- */
+const fxSliders=[
+  ['s_glow', v=>{ bloomPass.strength=v*1.1; }],
+  ['s_ao',   v=>{ aoPass.uniforms.uIntensity.value=v*2.2; }],
+  ['s_vign', v=>{ gradePass.uniforms.uVign.value=v; }],
+  ['s_distort', v=>{ gradePass.uniforms.uDistort.value=v; }],
+  ['s_aberr', v=>{ gradePass.uniforms.uAberration.value=v; }],
+];
+for(const [id,apply] of fxSliders){
+  const el=$(id), key=id.replace('s_','');
+  const v0=parseFloat(el.value); fmt(key,v0); apply(v0);
+  el.addEventListener('input',e=>{ const v=parseFloat(e.target.value); fmt(key,v); apply(v); });
+}
+
+/* ===================== cinematic shots (orthographic: snap az/el + zoom in/out) ===================== */
+let userTouched=false;
+const easeIO=t=> t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const SPD=0.7;
+const _tmpOff=new V();
+const cine={ on:false, t:1, dur:0.6, hold:0,
+  from:{az:0,el:0,zoom:1,off:new V()}, to:{az:0,el:0,zoom:1,off:new V()} };
+function newShot(){
+  cine.from.az=camAz; cine.from.el=camEl; cine.from.zoom=frustH/Math.max(0.001,fitH);
+  cine.from.off.copy(target).sub(baseTarget()).multiplyScalar(1/Math.max(0.001,fitR));
+  const roll=Math.random(); let zoom; const off=cine.to.off.set(0,0,0);
+  if(roll<0.36){ zoom=0.30+Math.random()*0.18;          // close — read the detail
+    const a=Math.random()*TAU, e=(Math.random()-0.5), rr=0.3+Math.random()*0.45;
+    off.set(Math.cos(a)*rr, e*rr*0.8+0.2, Math.sin(a)*rr);
+  } else if(roll<0.7){ zoom=0.6+Math.random()*0.28;       // medium
+    off.set(Math.random()-0.5,(Math.random()-0.3)*0.5,Math.random()-0.5).multiplyScalar(0.4);
+  } else { zoom=1.05+Math.random()*0.5; }                 // wide — the whole crown
+  const stepDeg=[60,90,90,120,45][(Math.random()*5)|0];
+  const jump=stepDeg*DEG*(Math.random()<0.5?1:-1);
+  const elSet=[0.06,0.22,0.4,0.55,0.72,0.95,1.2];
+  cine.to.az=camAz+jump+(Math.random()-0.5)*0.1;
+  cine.to.el=elSet[(Math.random()*elSet.length)|0];
+  cine.to.zoom=zoom; cine.t=0; cine.dur=(0.5+Math.random()*0.45)*SPD; cine.hold=(1.1+Math.random()*1.6)*SPD;
+}
+const _bt=new V();
+function baseTarget(){ return _bt.set(centerX+panOffset.x, topY*0.46+panOffset.y, centerZ+panOffset.z); }
+function setCine(on){ cine.on=on; $('s_cine').checked=on;
+  if(on){ newShot(); } }
+$('s_cine').addEventListener('change',e=>setCine(e.target.checked));
+
+/* ===================== pointer / keys ===================== */
+let dragging=false, panning=false, lx=0, ly=0;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{ if(cine.on) return; dragging=true; panning=(e.button===1||e.button===2||e.shiftKey); userTouched=true; lx=e.clientX; ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove',e=>{ if(!dragging) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+  if(panning){ const k=(camMode==='persp') ? (2.0*perspDist*Math.tan(fovDeg*0.5*DEG))/innerHeight : (2.0*frustH)/innerHeight;
+    panOffset.addScaledVector(_camRight,-dx*k); panOffset.addScaledVector(_camUp,dy*k); }
+  else { camAz-=dx*0.005; const _dist=(camMode==='persp')?perspDist:ORTHO_DIST; camEl=clamp(camEl+dy*0.005,minElFor(_dist),1.42); } });
+addEventListener('pointerup',()=>{ dragging=false; panning=false; });
+canvas.addEventListener('wheel',e=>{ if(cine.on) return; e.preventDefault(); userTouched=true;
+  if(camMode==='persp'){ perspDist=clamp(perspDist*(1+Math.sign(e.deltaY)*0.09), fitPerspDist*0.03, fitPerspDist*3.5); }
+  else { frustH=clamp(frustH*(1+Math.sign(e.deltaY)*0.08), fitH*0.22, fitH*3.2); }
+},{passive:false});
+let frozen=false;
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
+  if(k==='h') $('ui').classList.toggle('show');
+  else if(k==='m') $('b_pal').click();
+  else if(k==='n') redraft(true);
+  else if(k==='s') $('b_sur').click();
+  else if(k==='c') setCine(!cine.on);
+  else if(k==='e') exportGLB();
+  else if(k==='p') $('b_cammode').click();
+  else if(k===' '){ e.preventDefault(); frozen=!frozen; } });
+
+/* ===================== GLB + PLY export ===================== */
+const busyEl=document.getElementById('busy');
+function showBusy(msg){ busyEl.textContent=msg; busyEl.classList.add('show'); }
+function hideBusy(){ busyEl.classList.remove('show'); }
+function downloadBinary(filename, bytes, mime){
+  const blob=new Blob([bytes], {type:mime||'application/octet-stream'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+const MTL_COLORS={
+  concrete_0:[0.674,0.655,0.612], concrete_1:[0.708,0.655,0.569], concrete_2:[0.620,0.647,0.674],
+  concrete_3:[0.654,0.660,0.612], concrete_4:[0.701,0.629,0.641], concrete_5:[0.606,0.606,0.588],
+  concrete_strut:[0.227,0.231,0.239], bark:[0.29,0.21,0.125],
+  bush:[0.14,0.33,0.12], lawn:[0.18,0.48,0.16], ground:[0.02,0.02,0.02]
+};
+
+// Bake the live scene's instanced geometry into plain indexed triangle groups, keyed by material name.
+// Both GLB and PLY consume this same baked result. Binary formats don't pay the ASCII-text-explosion tax
+// OBJ did — a vertex is a fixed-size float instead of a ~10-byte decimal string, and nothing here builds
+// millions of tiny JS string objects — so these budgets are much more generous than OBJ could safely
+// handle, while still bounded (raw instance counts can reach into the millions at max complexity/greenery).
+function bakeGeometry(){
+  if(!solidMesh || !solidMesh.geometry.attributes.iCenter) return null;
+  const groups={};
+  const gget=(name)=>{ if(!groups[name]) groups[name]={pos:[],nor:[],idx:[],vcount:0}; return groups[name]; };
+
+  // ---- instanced boxes (buildings): always keep every building's core mass instance — tracked explicitly
+  // at generation time in massIdx (one per block, set from cladMass) — then stride-sample everything else
+  // (facade greeble: windows/bands/mullions/colonnades/parapets) down to a budget. A dimension-based guess
+  // at "major" here previously misfired on thin cantilevered/clustered masses, silently dropping the very
+  // box that anchors a building's greeble, and stride-sampling the rest — result: floating greeble with no
+  // structure underneath, since a building has ~1 mass box but dozens-to-hundreds of greeble boxes, so the
+  // odds heavily favored some greeble surviving the sample while the single mass box for that building did not.
+  const geo=solidMesh.geometry;
+  const iCen=geo.attributes.iCenter.array, iSz=geo.attributes.iSize.array, iCd=geo.attributes.iCid.array;
+  const nSolid=geo.instanceCount;
+  const EXPORT_CAP=400000, MAJOR_CAP=100000;
+  const isMass=new Uint8Array(nSolid);
+  for(const idx of massIdx) if(idx>=0 && idx<nSolid) isMass[idx]=1;
+  const majorIdx=[], minorIdx=[];
+  for(let i=0;i<nSolid;i++) (isMass[i] ? majorIdx : minorIdx).push(i);
+  const majorStride=Math.max(1, Math.ceil(majorIdx.length/MAJOR_CAP));
+  const keptMajors=Math.ceil(majorIdx.length/majorStride);
+  const minorBudget=Math.max(0, EXPORT_CAP-keptMajors);
+  const minorStride=Math.max(1, Math.ceil(minorIdx.length/Math.max(1,minorBudget)));
+  let exportedSolids=0;
+  const emitInst=(i)=>{
+    const o=i*3, cx=iCen[o],cy=iCen[o+1],cz=iCen[o+2], sx=iSz[o],sy=iSz[o+1],sz=iSz[o+2];
+    const cid=Math.round(iCd[i])%6; const g=gget('concrete_'+cid); const base0=g.vcount;
+    for(let k=0;k<24;k++){ g.pos.push(cx+TPOS[k*3]*sx, cy+TPOS[k*3+1]*sy, cz+TPOS[k*3+2]*sz); g.nor.push(TNOR[k*3],TNOR[k*3+1],TNOR[k*3+2]); }
+    for(let k=0;k<36;k++) g.idx.push(base0+TIDX[k]);
+    g.vcount+=24; exportedSolids++;
+  };
+  for(let m=0;m<majorIdx.length;m+=majorStride) emitInst(majorIdx[m]);
+  for(let m=0;m<minorIdx.length;m+=minorStride) emitInst(minorIdx[m]);
+
+  // ---- struts (already real, non-instanced) ----
+  if(strutMesh){
+    const sg=strutMesh.geometry, spos=sg.attributes.position.array, snor=sg.attributes.normal.array, sidx=sg.index.array;
+    const g=gget('concrete_strut'); const base0=g.vcount;
+    for(let i=0;i<spos.length;i+=3){ g.pos.push(spos[i],spos[i+1],spos[i+2]); g.nor.push(snor[i],snor[i+1],snor[i+2]); }
+    for(let i=0;i<sidx.length;i++) g.idx.push(base0+sidx[i]);
+    g.vcount+=spos.length/3;
+  }
+
+  // ---- canopies (bushes, subdivided-icosahedron instances) + box-foliage (lawns + trunks) ----
+  const CANOPY_CAP=40000, BOXFOL_CAP=150000;
+  function bakeCanopy(mesh, name){
+    if(!mesh) return;
+    const gg=mesh.geometry, ce=gg.attributes.iCenter.array, sz=gg.attributes.iSize.array, n=gg.instanceCount;
+    const g=gget(name);
+    const stride=Math.max(1, Math.ceil(n/CANOPY_CAP));
+    for(let i=0;i<n;i+=stride){ const o=i*3, cx=ce[o],cy=ce[o+1],cz=ce[o+2], sx=sz[o],sy=sz[o+1],sZ=sz[o+2];
+      const base0=g.vcount;
+      for(let k=0;k<CPOS.length/3;k++){ g.pos.push(cx+CPOS[k*3]*sx, cy+CPOS[k*3+1]*sy, cz+CPOS[k*3+2]*sZ); g.nor.push(CNOR[k*3],CNOR[k*3+1],CNOR[k*3+2]); }
+      const triCount=CPOS.length/3; for(let k=0;k<triCount;k++) g.idx.push(base0+k);
+      g.vcount+=triCount;
+    }
+  }
+  bakeCanopy(bushMesh,'bush');
+
+  function bakeBoxFol(mesh, name){
+    if(!mesh) return;
+    const gg=mesh.geometry, ce=gg.attributes.iCenter.array, sz=gg.attributes.iSize.array, n=gg.instanceCount;
+    const g=gget(name);
+    const stride=Math.max(1, Math.ceil(n/BOXFOL_CAP));
+    for(let i=0;i<n;i+=stride){ const o=i*3, cx=ce[o],cy=ce[o+1],cz=ce[o+2], sx=sz[o],sy=sz[o+1],sZ=sz[o+2];
+      const base0=g.vcount;
+      for(let k=0;k<24;k++){ g.pos.push(cx+TPOS[k*3]*sx, cy+TPOS[k*3+1]*sy, cz+TPOS[k*3+2]*sZ); g.nor.push(TNOR[k*3],TNOR[k*3+1],TNOR[k*3+2]); }
+      for(let k=0;k<36;k++) g.idx.push(base0+TIDX[k]);
+      g.vcount+=24;
+    }
+  }
+  bakeBoxFol(boxFolMesh,'lawn');
+  bakeBoxFol(boxFolMesh2,'bark');
+
+  // ---- ground plane ----
+  { const g=gget('ground'); const pos=groundGeo.attributes.position.array, nor=groundGeo.attributes.normal.array, idx=groundGeo.index.array;
+    for(let i=0;i<pos.length;i+=3) g.pos.push(pos[i],pos[i+1]-0.06,pos[i+2]);
+    for(let i=0;i<nor.length;i++) g.nor.push(nor[i]);
+    for(let i=0;i<idx.length;i++) g.idx.push(idx[i]);
+    g.vcount+=pos.length/3;
+  }
+
+  // convert to typed arrays now that baking is complete
+  const baked={}; let totalVerts=0;
+  for(const name in groups){
+    const g=groups[name]; if(g.vcount===0) continue;
+    baked[name]={ pos:Float32Array.from(g.pos), nor:Float32Array.from(g.nor), idx:Uint32Array.from(g.idx), vcount:g.vcount };
+    totalVerts+=g.vcount;
+  }
+  return { groups:baked, exportedSolids, nSolid, totalVerts };
+}
+
+/* ---- GLB (binary glTF 2.0) — Blender's native/recommended interchange format ---- */
+function exportGLB(){
+  showBusy('exporting GLB…');
+  setTimeout(()=>{
+    try{
+      const baked=bakeGeometry();
+      if(!baked){ hideBusy(); return; }
+      const names=Object.keys(baked.groups);
+      const pad4=(n)=>(4-(n%4))%4;
+      const bufChunks=[]; let bufOffset=0;
+      const bufferViews=[], accessors=[], materials=[], primitives=[];
+
+      function addView(typedBytes, target){
+        const padLen=pad4(typedBytes.length);
+        bufChunks.push(typedBytes);
+        if(padLen) bufChunks.push(new Uint8Array(padLen));
+        bufferViews.push({buffer:0, byteOffset:bufOffset, byteLength:typedBytes.length, target});
+        bufOffset += typedBytes.length + padLen;
+        return bufferViews.length-1;
+      }
+
+      names.forEach((name,gi)=>{
+        const g=baked.groups[name];
+        const minP=[Infinity,Infinity,Infinity], maxP=[-Infinity,-Infinity,-Infinity];
+        for(let i=0;i<g.pos.length;i+=3) for(let a=0;a<3;a++){ const v=g.pos[i+a]; if(v<minP[a])minP[a]=v; if(v>maxP[a])maxP[a]=v; }
+
+        const posView=addView(new Uint8Array(g.pos.buffer, g.pos.byteOffset, g.pos.byteLength), 34962);
+        accessors.push({bufferView:posView, componentType:5126, count:g.pos.length/3, type:'VEC3', min:minP, max:maxP});
+        const posAcc=accessors.length-1;
+
+        const norView=addView(new Uint8Array(g.nor.buffer, g.nor.byteOffset, g.nor.byteLength), 34962);
+        accessors.push({bufferView:norView, componentType:5126, count:g.nor.length/3, type:'VEC3'});
+        const norAcc=accessors.length-1;
+
+        const idxView=addView(new Uint8Array(g.idx.buffer, g.idx.byteOffset, g.idx.byteLength), 34963);
+        accessors.push({bufferView:idxView, componentType:5125, count:g.idx.length, type:'SCALAR'});
+        const idxAcc=accessors.length-1;
+
+        const col=MTL_COLORS[name]||[0.6,0.6,0.6];
+        materials.push({ name, pbrMetallicRoughness:{ baseColorFactor:[col[0],col[1],col[2],1.0], metallicFactor:0.03, roughnessFactor:0.9 } });
+        primitives.push({ attributes:{POSITION:posAcc, NORMAL:norAcc}, indices:idxAcc, material:gi });
+      });
+
+      const gltf={
+        asset:{version:'2.0', generator:'Verdant Axonometric City exporter'},
+        scene:0, scenes:[{nodes:[0]}], nodes:[{mesh:0}],
+        meshes:[{name:'verdant-city', primitives}],
+        materials, accessors, bufferViews,
+        buffers:[{byteLength:bufOffset}]
+      };
+
+      const jsonBytes=new TextEncoder().encode(JSON.stringify(gltf));
+      const jsonPadLen=pad4(jsonBytes.length);
+      const jsonPadded=new Uint8Array(jsonBytes.length+jsonPadLen);
+      jsonPadded.set(jsonBytes);
+      for(let i=jsonBytes.length;i<jsonPadded.length;i++) jsonPadded[i]=0x20;   // JSON chunk pads with spaces per spec
+
+      const binBytes=new Uint8Array(bufOffset);
+      { let o=0; for(const chunk of bufChunks){ binBytes.set(chunk,o); o+=chunk.length; } }
+
+      const totalLen=12 + 8+jsonPadded.length + 8+binBytes.length;
+      const out=new Uint8Array(totalLen);
+      const dv=new DataView(out.buffer);
+      let o=0;
+      dv.setUint32(o,0x46546C67,true); o+=4;         // magic 'glTF'
+      dv.setUint32(o,2,true); o+=4;                   // version
+      dv.setUint32(o,totalLen,true); o+=4;             // total file length
+      dv.setUint32(o,jsonPadded.length,true); o+=4;    // chunk 0 length
+      dv.setUint32(o,0x4E4F534A,true); o+=4;            // chunk 0 type 'JSON'
+      out.set(jsonPadded,o); o+=jsonPadded.length;
+      dv.setUint32(o,binBytes.length,true); o+=4;      // chunk 1 length
+      dv.setUint32(o,0x004E4942,true); o+=4;             // chunk 1 type 'BIN\0'
+      out.set(binBytes,o); o+=binBytes.length;
+
+      downloadBinary('verdant-city.glb', out, 'model/gltf-binary');
+      hideBusy();
+      showBusy(`exported ${baked.exportedSolids.toLocaleString()}/${baked.nSolid.toLocaleString()} volumes · ${baked.totalVerts.toLocaleString()} verts (GLB)`);
+      setTimeout(hideBusy, 3200);
+    }catch(err){
+      console.error('GLB export failed:', err);
+      showBusy('export failed — see console'); setTimeout(hideBusy,3000);
+    }
+  }, 30);
+}
+
+/* ---- PLY (binary_little_endian) — single merged mesh with per-vertex color ---- */
+function exportPLY(){
+  showBusy('exporting PLY…');
+  setTimeout(()=>{
+    try{
+      const baked=bakeGeometry();
+      if(!baked){ hideBusy(); return; }
+      const names=Object.keys(baked.groups);
+      let totalV=0, totalF=0;
+      for(const name of names){ const g=baked.groups[name]; totalV+=g.vcount; totalF+=g.idx.length/3; }
+
+      const header=[
+        'ply','format binary_little_endian 1.0','comment Verdant Axonometric City',
+        `element vertex ${totalV}`,'property float x','property float y','property float z',
+        'property float nx','property float ny','property float nz',
+        'property uchar red','property uchar green','property uchar blue',
+        `element face ${totalF}`,'property list uchar int vertex_indices','end_header',''
+      ].join('\n');
+      const headerBytes=new TextEncoder().encode(header);
+
+      const VERT_BYTES=27, FACE_BYTES=13;   // 3 float pos + 3 float nor + 3 uchar rgb  |  1 uchar count + 3 int32 idx
+      const body=new Uint8Array(headerBytes.length + totalV*VERT_BYTES + totalF*FACE_BYTES);
+      body.set(headerBytes,0);
+      const dv=new DataView(body.buffer);
+      let vo=headerBytes.length;
+
+      const groupBase=[]; let running=0;
+      for(const name of names){ groupBase.push(running); running+=baked.groups[name].vcount; }
+
+      names.forEach((name)=>{
+        const g=baked.groups[name], col=MTL_COLORS[name]||[0.6,0.6,0.6];
+        const r=Math.round(clamp(col[0],0,1)*255), gC=Math.round(clamp(col[1],0,1)*255), b=Math.round(clamp(col[2],0,1)*255);
+        for(let i=0;i<g.vcount;i++){
+          const p=i*3;
+          dv.setFloat32(vo, g.pos[p],   true); vo+=4;
+          dv.setFloat32(vo, g.pos[p+1], true); vo+=4;
+          dv.setFloat32(vo, g.pos[p+2], true); vo+=4;
+          dv.setFloat32(vo, g.nor[p],   true); vo+=4;
+          dv.setFloat32(vo, g.nor[p+1], true); vo+=4;
+          dv.setFloat32(vo, g.nor[p+2], true); vo+=4;
+          body[vo]=r; vo+=1; body[vo]=gC; vo+=1; body[vo]=b; vo+=1;
+        }
+      });
+
+      let fo=vo;
+      names.forEach((name,gi)=>{
+        const g=baked.groups[name], base=groupBase[gi];
+        for(let i=0;i<g.idx.length;i+=3){
+          body[fo]=3; fo+=1;
+          dv.setInt32(fo, base+g.idx[i],   true); fo+=4;
+          dv.setInt32(fo, base+g.idx[i+1], true); fo+=4;
+          dv.setInt32(fo, base+g.idx[i+2], true); fo+=4;
+        }
+      });
+
+      downloadBinary('verdant-city.ply', body, 'application/octet-stream');
+      hideBusy();
+      showBusy(`exported ${baked.exportedSolids.toLocaleString()}/${baked.nSolid.toLocaleString()} volumes · ${baked.totalVerts.toLocaleString()} verts (PLY)`);
+      setTimeout(hideBusy, 3200);
+    }catch(err){
+      console.error('PLY export failed:', err);
+      showBusy('export failed — see console'); setTimeout(hideBusy,3000);
+    }
+  }, 30);
+}
+
+/* ===================== boot ===================== */
+redraft(false);
+camAz=Math.PI*0.25; camEl=0.52; frustH=fitH; perspDist=fitPerspDist; applyCam();
+if(/[?&]cine/.test(location.search)) setCine(true);
+setTimeout(()=>{ $('ui').classList.add('show'); capEl.classList.add('show'); $('sig').classList.add('show'); $('hint').classList.add('show'); },650);
+setTimeout(()=>{ $('hint').classList.remove('show'); },9000);
+
+const clock=new THREE.Clock();
+let acc=0, frames=0, slow=0;
+function tick(){
+  requestAnimationFrame(tick);
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(!frozen){
+    uTime.value+=dt; mt+=dt;
+    // ---- phases: a single uBuildT (-0.1 → 1.25) drives the whole draft → hold → erase ----
+    if(mode==='build'){ uBuildT.value+=dt*0.135;          // ~3x longer growth, same per-element speed
+      if(uBuildT.value>=1.25){ uBuildT.value=1.25; mode='hold'; mt=0; } }
+    else if(mode==='hold'){ uBuildT.value=1.25;
+      if(autoRedraw && mt>2.0){ mode='erase'; mt=0; } }
+    else if(mode==='erase'){ uBuildT.value-=dt*0.42;
+      if(uBuildT.value<-0.1){ redraft(true); } }
+  }
+  // ---- camera ----
+  if(cine.on){
+    let e;
+    if(cine.t<1){ cine.t=Math.min(1,cine.t+dt/cine.dur); e=easeIO(cine.t); }
+    else { e=1; cine.hold-=dt; if(cine.hold<=0){ newShot(); e=0; } }
+    camAz=lerp(cine.from.az,cine.to.az,e); camEl=lerp(cine.from.el,cine.to.el,e);
+    const zoomT=lerp(cine.from.zoom,cine.to.zoom,e);
+    frustH=clamp(zoomT*fitH, fitH*0.18, fitH*3.5);
+    perspDist=clamp(zoomT*fitPerspDist, fitPerspDist*0.03, fitPerspDist*3.5);
+    _tmpOff.lerpVectors(cine.from.off,cine.to.off,e);
+    target.copy(baseTarget()).addScaledVector(_tmpOff, fitR);
+  } else {
+    target.lerp(baseTarget(), 0.1);
+    if(!dragging) camAz+=dt*0.06*SPEC.orbit;
+  }
+  applyCam();
+  groundMesh.position.x=target.x; groundMesh.position.z=target.z;   // re-center the floor under the view so it behaves like an infinite plane
+
+  if(frames%2===0) updateReflection();
+  composer.render();
+
+  acc+=dt; frames++;
+  if(acc>=1){ const fps=frames/acc; frames=0; acc=0;
+    if(fps<45){ slow++; if(slow>=2 && dpr>1){ dpr=Math.max(1,dpr-0.25); renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr);
+      aoPass.uniforms.uResolution.value.set(innerWidth*dpr, innerHeight*dpr); slow=0; } } else slow=0; }
+}
+tick();
+
+addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); bloomPass.setSize(innerWidth,innerHeight);
+  aoPass.uniforms.uResolution.value.set(innerWidth*dpr, innerHeight*dpr); fitReflectionRT(); fitFrame(); applyCam(); });
+</script>
+</body>
+</html>

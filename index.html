@@ -293,6 +293,9 @@
   .link-desc { color: #B4C2D3 !important; }
   .link-entry a:hover .link-desc { color: var(--text-hi, #E8EDF5) !important; }
   .dir-header, .prompt-line { color: #9AAEC4; }
+  .remix-header { margin-top: 2.2rem; color: var(--amber) !important; }
+  .link-entry.remix .link-id { color: #FFE566; }
+  .link-entry.remix a:hover { border-left-color: var(--amber); }
 </style>
 </head>
 <body>
@@ -389,6 +392,24 @@
       <a href="apps/logo-lab-3d/logo-lab-3d.html" target="_blank" rel="noopener">
         <span class="link-id decrypt" data-text="[LOGO_LAB_3D]">[LOGO_LAB_3D]</span>
         <span class="link-desc">SVG or traced image → path-traced, denoised 3D glass &amp; clay logo renders</span>
+        <span class="link-arrow">▶</span>
+      </a>
+    </div>
+
+    <div class="dir-header remix-header">// REMIX ARCHIVE — <span id="remix-count">0</span> ENTRIES — DERIVED FROM EXTERNAL BASE BUILDS</div>
+
+    <div class="link-entry remix" id="remix-0">
+      <a href="remixes/magnetosphere/magnetosphere.html" target="_blank" rel="noopener">
+        <span class="link-id decrypt" data-text="[MAGNETOSPHERE]">[MAGNETOSPHERE]</span>
+        <span class="link-desc">Charged particle field driven by live audio FFT</span>
+        <span class="link-arrow">▶</span>
+      </a>
+    </div>
+
+    <div class="link-entry remix" id="remix-1">
+      <a href="remixes/verdant-city/verdant-city.html" target="_blank" rel="noopener">
+        <span class="link-id decrypt" data-text="[VERDANT_CITY]">[VERDANT_CITY]</span>
+        <span class="link-desc">Living axonometric brutalist city, slowly overgrown — real-time PBR</span>
         <span class="link-arrow">▶</span>
       </a>
     </div>
@@ -517,7 +538,8 @@
 
     const entries = dir.querySelectorAll('.link-entry');
     const count = document.getElementById('file-count');
-    count.textContent = entries.length;
+    count.textContent = dir.querySelectorAll('.link-entry:not(.remix)').length;
+    const rc = document.getElementById('remix-count'); if (rc) rc.textContent = dir.querySelectorAll('.link-entry.remix').length;
 
     entries.forEach((entry, i) => {
       setTimeout(() => {

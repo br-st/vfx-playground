@@ -110,6 +110,13 @@ Terminal aesthetic, same palette:
 
 ---
 
+## 5b. Remixes
+Apps built on someone else's base go in `remixes/<slug>/<slug>.html`, not `apps/`.
+- Title: `<title>NAME // BR_ST REMIX</title>`; badge `REMIX // BR_ST`
+- Credit line: `Remixed from <original, linked>` + `remix by BR_ST.GFX · coded with Claude`
+- On the landing page they're listed under the gold **REMIX ARCHIVE** header (`.link-entry.remix`, id `remix-N`), below the main directory
+- Same tokens and components as everything else. Don't publish the original's copied page, only your remix.
+
 ## 6. Audit status (2026-11-29)
 
 | App | Status | Notes |
@@ -122,6 +129,8 @@ Terminal aesthetic, same palette:
 | logo-lab-3d | 🟡 Theme layer | Right-docked panel (allowed desktop variant); `#br-st-theme` override block |
 | ascii-emit | 🟡 Theme layer | Still a floating left panel; reskinned via `#br-st-theme`. TODO: migrate to landing card + bottom sheet |
 | hands | 🟡 Theme layer | Same as ascii-emit |
+| remixes/magnetosphere | ✅ Compliant | Original source credit still missing |
+| remixes/verdant-city | ✅ Compliant | Right-docked panel |
 | recgrid | 🟡 Theme layer | Start overlay restyled as a landing card; bottom controls strip kept |
 
 🟡 = looks consistent but is structurally different. The override block (`<style id="br-st-theme">`) sits last in `<head>`, so deleting it restores the original look.
