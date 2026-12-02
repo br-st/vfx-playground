@@ -135,6 +135,7 @@ Apps built on someone else's base go in `remixes/<slug>/<slug>.html`, not `apps/
 | hands | 🟡 Theme layer | Same as ascii-emit |
 | magnetosphere | ✅ Compliant | |
 | remixes/verdant-city | ✅ Compliant | Right-docked panel |
+| edge-fire | ✅ Compliant | Bottom sheet, docks right ≥900px |
 | recgrid | 🟡 Theme layer | Start overlay restyled as a landing card; bottom controls strip kept |
 
 🟡 = looks consistent but is structurally different. The override block (`<style id="br-st-theme">`) sits last in `<head>`, so deleting it restores the original look.
